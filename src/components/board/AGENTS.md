@@ -9,7 +9,7 @@
 ```ts
 { boardId: string; projectId: string }
 ```
-- 상단 빠른 필터: "보드 검색"(키·제목)과 "내 이슈만"(세션 이메일 = 담당자 이메일, 대소문자 무시). 계산은 `boardFilters.ts`의 `filterColumns(columns, {mineEmail, keyword})` 이고 빈 컬럼도 남깁니다(`boardFilters.test.ts`).
+- 상단 빠른 필터: "보드 검색"(키·제목)과 "내 이슈만"(세션 이메일 = 담당자 이메일, 대소문자 무시), "Feature 필터" select(V680, `useFeatures(projectId, 지금 공간)` — 이 팀이 참여한 공통 + 이 팀 단위. 공통을 고르면 그 아래 단위 Feature 카드도). 계산은 `boardFilters.ts`의 `filterColumns(columns, {mineEmail, keyword, featureIds})` 이고 빈 컬럼도 남깁니다(`boardFilters.test.ts`).
 - 모바일: 컬럼 폭 85vw + 가로 snap. HTML5 DnD 는 터치에서 동작하지 않으므로 카드의 "이동" 메뉴(`md:hidden`)가 `useMoveIssue({issueId, data: {targetColumnId}})` 를 부릅니다.
 - 보드 상세를 조회하고(`useBoardDetail`), 이슈 이동(`useMoveIssue`), 컬럼 삭제(`useDeleteColumn`), 보드 삭제(`useDeleteBoard`)를 처리합니다. 두 삭제 모두 `ui/ConfirmDialog` 의 `useConfirm` 으로 먼저 확인합니다(보드 삭제 성공 시 지금 작업 공간의 보드 목록으로 — `useCurrentSpace().withSpace`). 보드 `···`(aria-label "보드 메뉴")는 `ui/DropdownMenu`.
 - 드래그 상태(드래그 중인 이슈, 드롭 대상 컬럼, 삽입 위치)를 이 컴포넌트가 들고 있다가 하위 컬럼에 props로 내려 줍니다.

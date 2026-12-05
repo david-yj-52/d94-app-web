@@ -18,7 +18,7 @@ boards/page.tsx
 boards/[boardId]/page.tsx
 ├── 브레드크럼 + 보드 선택 <select> (useBoards 목록) + [+ 보드 생성]
 ├── KanbanBoard boardId projectId          → board 카드 (Column · Card · AddColumnModal 포함)
-│   └── 빠른 필터: 보드 검색 · 내 이슈만 (filterColumns)
+│   └── 빠른 필터: 보드 검색 · 내 이슈만 · Feature 필터 (filterColumns, useFeatures)
 └── {showCreate && <CreateBoardModal/>}
 ```
 

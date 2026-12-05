@@ -60,8 +60,15 @@ export const handlers = [
     http.get(`${API}/projects/:projectId/doc-rules`, () => json(fx.ok([]))),
     // SpaceController · IssueController features (V650, 백엔드 모양: SpaceDto.Space · IssueService.FeatureNode)
     http.get(`${API}/projects/:projectId/spaces`, ({params}) => json(fx.ok([{id: "SPACE-1", projectId: params.projectId, name: "General",
-        key: "DEFAULT", description: null, presetTypeId: null, adminUserId: "USER-1", adminNm: "김개발", isDefault: true, sortOrd: 0, canManage: true}]))),
+        key: "DEFAULT", description: null, presetTypeId: null, adminUserId: "USER-1", adminNm: "김개발", isDefault: true, sortOrd: 0, canManage: true,
+        presetName: null, presetVersion: null, appliedPresetVersion: null, hasPresetUpdate: false}]))),
     http.get(`${API}/projects/:projectId/features`, () => json(fx.ok([]))),
+    // V680: 공통 Feature 참여 팀 교체 → 남은 spaceId 목록 · 프리셋 반영 → PresetSyncResult · 종합 뷰 → ProjectOverview
+    http.put(`${API}/projects/:projectId/features/:featureId/spaces`, async ({request}) =>
+        json(fx.ok(((await request.json()) as { spaceIds?: string[] }).spaceIds ?? []))),
+    http.post(`${API}/spaces/:spaceId/sync-preset`, ({params}) => json(fx.ok({space: {id: params.spaceId, hasPresetUpdate: false},
+        addedStatuses: [], addedFields: 0}))),
+    http.get(`${API}/projects/:projectId/overview`, () => json(fx.ok({spaces: [], features: [], cells: []}))),
     http.get(`${API}/cira/doc-rules`, () => json(fx.ok([]))),
     http.get(`${API}/projects/:projectId/issues/:issueId/docs`, () => json(fx.ok({main: null, derived: [], lineage: [], rules: []}))),
 

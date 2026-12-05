@@ -44,7 +44,7 @@ const errMsg = (e: unknown, fallback: string) => (isAxiosError(e) && e.response?
 
 /**
  * 기준정보 › CIRA: 작업 공간 프리셋(구 프로젝트 타입)과 프리셋별 필드 세트, 전역 사용자 정의 필드, 공통 산출물 규칙(V650).
- * 프리셋은 작업 공간을 만들 때 1회 복사된다. ADMIN 아니면 읽기 전용
+ * 프리셋은 작업 공간을 만들 때 1회 복사되고, 이후 변경은 공간 관리자가 골라 반영한다(V680). ADMIN 아니면 읽기 전용
  */
 export default function CiraSettingsPanel({readOnly}: { readOnly: boolean }) {
     const [tab, setTab] = useState<"types" | "fields" | "docRules">("types");
@@ -77,7 +77,8 @@ type Show = (msg: string, type?: "success" | "error") => void;
 const CATEGORY_LABELS: Record<StatusCategory, string> = {TODO: "할 일", IN_PROGRESS: "진행 중", DONE: "완료"};
 
 /**
- * 프리셋 기본 워크플로·보드 유형 (설계 2.2, V670). 새 작업 공간을 만들 때 1회 복사되고, 이미 만든 공간에는 반영되지 않는다.
+ * 프리셋 기본 워크플로·보드 유형 (설계 2.2, V670). 새 작업 공간을 만들 때 1회 복사된다. 이미 만든 공간은 공간 정보의
+ * [변경사항 반영]으로 새로 생긴 상태만 받는다(V680).
  * 전이는 이웃 상태끼리 앞뒤 + 처음 → 마지막. 첫 상태는 "할 일", "완료" 하나 이상, 2~10개.
  */
 function PresetWorkflow({preset, readOnly, show}: { preset: ProjectTypeResponse; readOnly: boolean; show: Show }) {
@@ -103,6 +104,7 @@ function PresetWorkflow({preset, readOnly, show}: { preset: ProjectTypeResponse;
             <h4 className="mb-1 text-sm font-semibold text-slate-800">기본 워크플로 · 보드</h4>
             <p className="mb-2 text-xs text-slate-500">
                 새 작업 공간에 복사되는 상태와 보드 유형입니다. 전이는 이웃 상태끼리 앞뒤로, 그리고 첫 상태에서 마지막 상태로 바로 갈 수 있습니다.
+                이미 만든 작업 공간은 공간 설정 › 공간 정보의 [변경사항 반영]으로 새로 추가된 상태만 받습니다.
             </p>
             <label className="mb-3 flex items-center gap-3 text-xs font-medium text-slate-600">
                 보드 유형
@@ -252,7 +254,7 @@ function TypesTab({types, catalog, readOnly, show}: {
 
                     <h4 className="mb-1 mt-6 text-sm font-semibold text-slate-800">기본 필드 세트</h4>
                     <p className="mb-2 text-xs text-slate-500">
-                        이 프리셋으로 새 작업 공간을 만들 때 복사되는 필드입니다. 바꿔도 이미 만든 작업 공간({selected.spaceCount}개)에는 반영되지 않습니다.
+                        이 프리셋으로 새 작업 공간을 만들 때 복사되는 필드입니다. 이미 만든 작업 공간({selected.spaceCount}개)은 공간 정보의 [변경사항 반영]으로 새로 추가된 필드만 받습니다.
                     </p>
                     <ul className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
                         <li className="flex min-h-10 items-center gap-2 px-3 text-sm text-slate-500">

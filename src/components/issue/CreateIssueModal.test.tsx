@@ -52,6 +52,11 @@ describe("CreateIssueModal", () => {
         expect(Object.keys(lastRequest("POST")!.body as object).sort()).toEqual(["customFields", "spaceId", "statusId", "title"]);
     });
 
+    it("Task 의 Feature 선택지는 고른 팀 기준으로 받는다 (그 팀이 참여한 공통 + 그 팀 단위, V680)", async () => {
+        const {client} = await setup();
+        await waitFor(() => expect(client.getQueryData(["features", "PRJ-1", "SPACE-1"])).toBeDefined());
+    });
+
     it("필수 사용자 정의 필드를 비우면 안내하고 요청하지 않는다", async () => {
         const {user} = await setup();
         await user.type(titleInput(), "필수 누락");

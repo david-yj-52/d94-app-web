@@ -5,11 +5,11 @@ import KanbanColumn from "@/components/board/KanbanColumn";
 import {filterColumns} from "@/components/board/boardFilters";
 import {useToast} from "@/components/ui/Toast";
 import {useBoardDetail, useDeleteBoard, useDeleteColumn, useMoveIssue,} from "@/hooks/useBoards";
-import {useCurrentSpace} from "@/hooks/useSpaces";
+import {useCurrentSpace, useFeatures} from "@/hooks/useSpaces";
 import type {BoardColumnResponse, BoardIssueResponse} from "@/types/board";
 import {useSession} from "next-auth/react";
 import {useRouter} from "next/navigation";
-import {useState} from "react";
+import {useMemo, useState} from "react";
 import Button from "@/components/ui/Button";
 import {useConfirm} from "@/components/ui/ConfirmDialog";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -32,7 +32,10 @@ interface Props {
 
 export default function KanbanBoard({boardId, projectId}: Props) {
     const router = useRouter();
-    const {withSpace} = useCurrentSpace(projectId);
+    const {withSpace, spaceId} = useCurrentSpace(projectId);
+    // Feature 필터 (V680): 이 팀이 참여한 공통 + 이 팀 단위. 공통을 고르면 그 아래 단위 Feature 의 Task 도
+    const {data: featureTree = []} = useFeatures(projectId, spaceId ?? null);
+    const [featureFilter, setFeatureFilter] = useState("");
     const {show, ToastComponent} = useToast();
 
     const {data: board, isLoading, isError} = useBoardDetail(boardId);
@@ -50,6 +53,11 @@ export default function KanbanBoard({boardId, projectId}: Props) {
     const {data: session} = useSession();
     const [mineOnly, setMineOnly] = useState(false);
     const [keyword, setKeyword] = useState("");
+    const featureIds = useMemo(() => {
+        if (!featureFilter) return null;
+        const node = featureTree.flatMap((n) => [n, ...n.children]).find((n) => n.feature.id === featureFilter);
+        return new Set([featureFilter, ...(node?.children.map((c) => c.feature.id) ?? [])]);
+    }, [featureFilter, featureTree]);
 
     const handleIssueDragStart = (
         e: React.DragEvent,
@@ -222,6 +230,17 @@ export default function KanbanBoard({boardId, projectId}: Props) {
                     >
                         내 Task만
                     </Button>
+                    {featureTree.length > 0 && (
+                        <select value={featureFilter} onChange={(e) => setFeatureFilter(e.target.value)} aria-label="Feature 필터"
+                                className="h-9 max-w-64 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="">모든 Feature</option>
+                            {featureTree.flatMap((n) => [n, ...n.children]).map((n) => (
+                                <option key={n.feature.id} value={n.feature.id}>
+                                    {n.feature.featureScope === "COMMON" ? "[공통] " : ""}{n.feature.issueKey} {n.feature.title}
+                                </option>
+                            ))}
+                        </select>
+                    )}
                 </div>
             )}
 
@@ -239,7 +258,7 @@ export default function KanbanBoard({boardId, projectId}: Props) {
                 </div>
             ) : (
                 <div className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-6 pt-1 md:snap-none md:gap-4">
-                    {filterColumns(board.columns, {mineEmail: mineOnly ? session?.user?.email : undefined, keyword}).map((column) => (
+                    {filterColumns(board.columns, {mineEmail: mineOnly ? session?.user?.email : undefined, keyword, featureIds}).map((column) => (
                         <KanbanColumn
                             key={column.id}
                             column={column}

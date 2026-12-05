@@ -4,6 +4,7 @@ import FeatureTree from "@/components/issue/FeatureTree";
 import PageHeader from "@/components/cira/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import {Select} from "@/components/ui/Input";
+import {useToast} from "@/components/ui/Toast";
 import {SkeletonRow} from "@/components/ui/Skeleton";
 import {useProject} from "@/hooks/useProjects";
 import {useFeatures, useSpaces} from "@/hooks/useSpaces";
@@ -16,6 +17,7 @@ export default function FeaturesPage({params}: { params: Promise<{ projectId: st
     const {data: spaces = []} = useSpaces(projectId);
     const [spaceId, setSpaceId] = useState("");
     const {data: nodes, isLoading} = useFeatures(projectId, spaceId || null);
+    const {show, ToastComponent} = useToast();
 
     return (
         <div className="mx-auto max-w-6xl px-4">
@@ -34,8 +36,9 @@ export default function FeaturesPage({params}: { params: Promise<{ projectId: st
             ) : !nodes?.length ? (
                 <EmptyState>아직 Feature 가 없습니다. Task 생성에서 유형을 Feature 로 고르세요 (공통 Feature 는 여러 공간을 아우릅니다).</EmptyState>
             ) : (
-                <FeatureTree projectId={projectId} nodes={nodes} spaces={spaces}/>
+                <FeatureTree projectId={projectId} nodes={nodes} spaces={spaces} onError={(m) => show(m, "error")}/>
             )}
+            {ToastComponent}
         </div>
     );
 }

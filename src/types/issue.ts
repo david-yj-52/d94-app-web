@@ -58,6 +58,8 @@ export interface CreateIssueRequest {
     spaceId?: string;
     featureScope?: "COMMON" | "UNIT";
     featureId?: string;
+    /** 공통 Feature 만: 처음부터 참여할 팀(작업 공간)들 */
+    spaceIds?: string[];
     statusId?: string;
     priority?: Priority;
     storyPnt?: number;
