@@ -13,7 +13,7 @@
 | `…/settings/workflow` | `workflow/page.tsx` (335줄) | 상태 추가·삭제, 상태 전이 매트릭스 |
 | `…/settings/git` | `git/page.tsx` (329줄) | Git 저장소 연동·Webhook 정보·최근 활동 |
 | `…/settings/automation` | `automation/page.tsx` | 자동화 규칙 목록·생성·편집 |
-| `…/settings/space` | `space/page.tsx` | **작업 공간 설정 › 공간 정보**: 이름·설명(공간 관리자도) · 공간 관리자 임명(프로젝트 ADMIN, 멤버 select) · 공간 삭제(프로젝트 ADMIN, 기본 공간 불가, Task 남으면 409 사유 토스트) |
+| `…/settings/space` | `space/page.tsx` | **작업 공간 설정 › 공간 정보**: 이름·설명(공간 관리자도) · 작업 공간 프리셋(최신 이름, 원본 삭제 시 "원본 프리셋 삭제됨" — `hasPresetUpdate` 면 "원본 프리셋(이름) 업데이트 있음" 배지 + [변경사항 반영] 버튼 — `canManage` 만, 결과 토스트: 추가된 상태·필드 수 (V680) · 공간 관리자 임명(프로젝트 ADMIN, 멤버 select) · 공간 삭제(프로젝트 ADMIN, 기본 공간 불가, Task 남으면 409 사유 토스트) |
 | `…/settings/boards` | `boards/page.tsx` | **작업 공간 설정 › 보드·뷰**: 이 공간 보드 목록(이름·유형)·"+ 보드 추가" → `CreateBoardModal`(spaceId)·삭제(확인 창). 컬럼은 보드 화면 |
 
 - 진입: 셸 사이드바 "프로젝트 설정"(프로젝트 ADMIN) · "공간 설정"(`space.canManage` = 프로젝트 ADMIN 또는 그 공간 관리자 → `settings/space?space=`). URL 직접 진입은 막지 않고 권한은 백엔드가 검사합니다.
@@ -26,7 +26,7 @@ settings/layout.tsx
 ├── (설정 메뉴는 CIRA 셸 사이드바: [프로젝트] 기본 정보 / 멤버 / Git 연동 / 자동화 · [작업 공간 · {이름}] 공간 정보 / 워크플로 / 필드 / 보드 · 뷰 / 산출물 규칙)
 └── {children}
     ├── (기본)     폼: 이름·설명 + [저장]  (react-hook-form)
-    ├── space      이름·설명·공간 관리자 select · [저장] · 삭제 카드(ConfirmDialog)
+    ├── space      이름·설명·프리셋(업데이트 배지·[변경사항 반영])·공간 관리자 select · [저장] · 삭제 카드(ConfirmDialog)
     ├── boards     보드 행(링크·유형·삭제) · [+ 보드 추가] → board/CreateBoardModal
     ├── fields     고정 필드 칩(모든 공간 공통) · "{공간 이름} 작업 공간의 필드" 목록 · [+ 제공 필드 추가] select(기본 필드만) · [+ 라이브러리에서 가져오기] → issue/FieldLibraryDialog · [+ 새 필드 만들기] → settings/CustomFieldModal · 삭제 Dialog
     ├── docs       Task 타입 select · 슬롯 행(폴더 이름·종류·트랙·자동 생성·위/아래·삭제·템플릿) · [+ 슬롯 추가] [저장]
@@ -41,7 +41,7 @@ settings/layout.tsx
 | 화면 | 훅 | queryKey |
 |---|---|---|
 | 기본 | `useProject`, `useUpdateProject` | `["projects", projectId]` |
-| space | `useCurrentSpace`, `useProjectMembers`, `useUpdateSpace`, `useDeleteSpace` | `["spaces", projectId]`, `["projects", projectId, "members"]` |
+| space | `useCurrentSpace`, `useProjectMembers`, `useUpdateSpace`, `useDeleteSpace`, `useSyncPreset` | `["spaces", projectId]`, `["projects", projectId, "members"]` |
 | boards | `useCurrentSpace`, `useBoards(projectId, spaceId)`, `useDeleteBoard` | `["boards", projectId, spaceId]` |
 | fields | `useCurrentSpace`, `useProjectFields`, `useFieldCatalog`, `useReplaceProjectFields`, `useSave/DeleteProjectField`, `useFieldLibrary`, `useImportToProject` (spaceId 전달) | `["project-fields", projectId, spaceId]`, `["field-catalog"]`, `["field-library", projectId]` |
 | docs | `useIssueTypes`, `useDocRules`, `useSaveDocRules`, `useCurrentSpace`, `useSpaceDocRules`, `useSaveSpaceDocRules`, `useImportDocRules` | `["issueTypes"]`, `["docRules", projectId]`, `["space-doc-rules", spaceId]` |

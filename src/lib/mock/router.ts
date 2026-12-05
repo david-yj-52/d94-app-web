@@ -486,13 +486,15 @@ const mockSpaces: Record<string, Array<Record<string, unknown>>> = {};
 const spacesOf = (projectId: string) => (mockSpaces[projectId] ??= [{
     id: `space-${projectId}`, projectId, name: "General", key: "DEFAULT", description: null, presetTypeId: mockPreset[projectId] ?? null,
     adminUserId: "mock-user", adminNm: "나", isDefault: true, sortOrd: 0, canManage: true,
+    presetName: null, presetVersion: null, appliedPresetVersion: null, hasPresetUpdate: false,
 }]);
 on("GET", "/v1/projects/:projectId/spaces", ({params}) => ok(spacesOf(params.projectId)));
 on("POST", "/v1/projects/:projectId/spaces", ({params, body}) => {
     const list = spacesOf(params.projectId);
     const sp = {id: nextId("space"), projectId: params.projectId, name: String(body.name), key: String(body.name).toUpperCase(),
         description: null, presetTypeId: body.presetTypeId ?? null, adminUserId: body.adminUserId ?? "mock-user", adminNm: null,
-        isDefault: false, sortOrd: list.length, canManage: true};
+        isDefault: false, sortOrd: list.length, canManage: true,
+        presetName: null, presetVersion: null, appliedPresetVersion: null, hasPresetUpdate: false};
     list.push(sp);
     return ok(sp);
 });
@@ -505,6 +507,13 @@ on("DELETE", "/v1/spaces/:spaceId", ({params}) => {
     return {status: 204};
 });
 on("GET", "/v1/projects/:projectId/features", () => ok([]));
+// V680 — ponytail: mock 에는 Feature 가 없어 매핑·반영은 빈 결과만
+on("PUT", "/v1/projects/:projectId/features/:featureId/spaces", ({body}) => ok((body.spaceIds as string[] | undefined) ?? []));
+on("POST", "/v1/spaces/:spaceId/sync-preset", ({params}) => {
+    const sp = Object.values(mockSpaces).flat().find((s) => s.id === params.spaceId);
+    return sp ? ok({space: Object.assign(sp, {hasPresetUpdate: false}), addedStatuses: [], addedFields: 0}) : notFound("space");
+});
+on("GET", "/v1/projects/:projectId/overview", ({params}) => ok({spaces: spacesOf(params.projectId), features: [], cells: []}));
 const globalDocRules: Array<Record<string, unknown>> = [];
 on("GET", "/v1/cira/doc-rules", () => ok(globalDocRules));
 on("PUT", "/v1/cira/doc-rules/:issueTypeId", ({params, body}) => {

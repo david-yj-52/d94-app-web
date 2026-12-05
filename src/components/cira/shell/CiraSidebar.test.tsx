@@ -21,7 +21,8 @@ vi.mock("@/hooks/useProjectSettings", () => ({useProjectMembers: () => ({data: [
 vi.mock("@/components/project/CreateSpaceModal", () => ({default: () => null}));
 
 const sp = (id: string, name: string, isDefault = false): Space =>
-    ({id, projectId: "p1", name, key: id, description: null, presetTypeId: null, adminUserId: "u", adminNm: null, isDefault, sortOrd: 0, canManage: true});
+    ({id, projectId: "p1", name, key: id, description: null, presetTypeId: null, adminUserId: "u", adminNm: null, isDefault, sortOrd: 0, canManage: true,
+        presetName: null, presetVersion: null, appliedPresetVersion: null, hasPresetUpdate: false});
 const spaces = [sp("def", "General", true), sp("hw", "HW팀")];
 vi.mock("@/hooks/useSpaces", async (orig) => {
     const actual = await orig<typeof import("@/hooks/useSpaces")>();
@@ -40,6 +41,13 @@ describe("CiraSidebar 팀 트리", () => {
     beforeEach(() => {
         nav.pathname = "/cira/projects/p1/boards";
         nav.search = "space=def";
+    });
+
+    it("프로젝트 메뉴 맨 위에 종합 현황", () => {
+        render(<CiraSidebar/>);
+        const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+        expect(links).toContain("/cira/projects/p1/overview");
+        expect(links.indexOf("/cira/projects/p1/overview")).toBeLessThan(links.indexOf("/cira/projects/p1/features"));
     });
 
     it("설정 화면 안에서도 다른 팀의 같은 설정 화면으로 갈 수 있다", () => {

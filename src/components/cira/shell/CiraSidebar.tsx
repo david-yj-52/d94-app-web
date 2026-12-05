@@ -15,6 +15,7 @@ import {
     Columns3,
     FileSearch,
     FolderKanban,
+    Grid3x3,
     Layers,
     LayoutDashboard,
     Plus,
@@ -109,6 +110,7 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
     const base = projectId ? `/cira/projects/${projectId}` : "";
     // 프로젝트 통합 메뉴 (모든 팀). 팀별 보드·Task·공간 설정은 아래 팀 트리
     const projectMenu = [
+        {href: `${base}/overview`, label: "종합 현황", icon: Grid3x3, active: is(`${base}/overview`)},
         {href: `${base}/features`, label: "Feature (전체 통합)", icon: Layers, active: is(`${base}/features`)},
         {href: `${base}/issues`, label: "Task (전체)", icon: Columns3, active: pathname === `${base}/issues` && isAll},
         {href: `${base}/sprints`, label: "백로그", icon: ListTodo, active: is(`${base}/sprints`)},

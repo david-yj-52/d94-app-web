@@ -1,6 +1,6 @@
 import apiClient from "./client";
 import type {DocRule} from "@/types/ciraDocs";
-import type {FeatureNode, SaveSpace, Space} from "@/types/space";
+import type {FeatureNode, PresetSyncResult, ProjectOverview, SaveSpace, Space} from "@/types/space";
 
 // 작업 공간 (V650). 공간별 설정(워크플로·필드·보드·컬럼)은 기존 함수에 spaceId 를 넘긴다 (= /projects/{id}/...?spaceId=)
 
@@ -23,7 +23,22 @@ export async function deleteSpace(spaceId: string): Promise<void> {
     await apiClient.delete(`/v1/spaces/${spaceId}`);
 }
 
-/** 2단계 Feature 트리 (COMMON 먼저). spaceId 를 주면 UNIT 은 그 공간 것만 */
+/** 원본 프리셋에 새로 생긴 상태·필드만 받는다 (공간 관리자). 공간이 지운 항목은 되살리지 않는다 */
+export async function syncPreset(spaceId: string): Promise<PresetSyncResult> {
+    return (await apiClient.post(`/v1/spaces/${spaceId}/sync-preset`)).data.data;
+}
+
+/** 공통 Feature 에 참여하는 팀 교체 — 넣고 빼는 팀마다 그 공간 관리자 또는 프로젝트 ADMIN */
+export async function updateFeatureSpaces(projectId: string, featureId: string, spaceIds: string[]): Promise<string[]> {
+    return (await apiClient.put(`/v1/projects/${projectId}/features/${featureId}/spaces`, {spaceIds})).data.data;
+}
+
+/** 프로젝트 종합 뷰 (Feature × 팀) */
+export async function getProjectOverview(projectId: string): Promise<ProjectOverview> {
+    return (await apiClient.get(`/v1/projects/${projectId}/overview`)).data.data;
+}
+
+/** 2단계 Feature 트리 (COMMON 먼저). spaceId 를 주면 그 팀이 참여한 공통 + 그 팀 단위만 */
 export async function getFeatures(projectId: string, spaceId?: string | null): Promise<FeatureNode[]> {
     return (await apiClient.get(`/v1/projects/${projectId}/features`, {params: spaceId ? {spaceId} : {}})).data.data;
 }

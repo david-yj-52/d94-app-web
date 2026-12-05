@@ -6,10 +6,13 @@ import {
     getFeatures,
     getGlobalDocRules,
     getSpaceDocRules,
+    getProjectOverview,
     getSpaces,
     importDocRules,
     saveGlobalDocRules,
     saveSpaceDocRules,
+    syncPreset,
+    updateFeatureSpaces,
     updateSpace,
 } from "@/lib/api/spaces";
 import type {DocRule} from "@/types/ciraDocs";
@@ -60,7 +63,35 @@ export function useCurrentSpace(projectId?: string): {
 const invalidateSpaces = (qc: ReturnType<typeof useQueryClient>, projectId: string) => {
     qc.invalidateQueries({queryKey: ["spaces", projectId]});
     qc.invalidateQueries({queryKey: ["features", projectId]});
+    qc.invalidateQueries({queryKey: ["project-overview", projectId]});
 };
+
+/** 프리셋 반영: 공간 정보 + 그 공간 워크플로·필드·보드가 바뀐다 */
+export function useSyncPreset(projectId: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (spaceId: string) => syncPreset(spaceId),
+        onSuccess: () => {
+            invalidateSpaces(qc, projectId);
+            qc.invalidateQueries({queryKey: ["projects", projectId, "workflow"]});
+            qc.invalidateQueries({queryKey: ["project-fields", projectId]});
+            qc.invalidateQueries({queryKey: ["boards", projectId]});
+            qc.invalidateQueries({queryKey: ["board"]});
+        },
+    });
+}
+
+export function useUpdateFeatureSpaces(projectId: string) {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: ({featureId, spaceIds}: { featureId: string; spaceIds: string[] }) => updateFeatureSpaces(projectId, featureId, spaceIds),
+        onSuccess: () => invalidateSpaces(qc, projectId),
+    });
+}
+
+export function useProjectOverview(projectId?: string) {
+    return useQuery({queryKey: ["project-overview", projectId], queryFn: () => getProjectOverview(projectId!), enabled: !!projectId});
+}
 
 export function useCreateSpace(projectId: string) {
     const qc = useQueryClient();
