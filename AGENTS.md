@@ -40,6 +40,7 @@ AGENTS.md (L1)
 │   │   └── [metricId]/AGENTS.md ......... 지표 상세 (기준값·기록·추이)
 │   ├── (main)/infra/AGENTS.md ........... [실험] 인프라 종합 현황 (노드 카드·위치 필터·유휴 메모리)
 │   │   └── [nodeKey]/AGENTS.md .......... 노드 상세 (스펙·접속 가이드·추이·Top-N·서비스)
+│   ├── (main)/smartfarm-poc/AGENTS.md ... [실험] SmartFarm PoC 3D 뷰어 (계층 트리·3D·기준정보 편집)
 │   ├── (main)/docs/AGENTS.md ............ Docs 다중 vault (Private·Team, 폴더 트리·노트·[[링크]]·버전·Cmd+K)
 │   │   ├── tasks/AGENTS.md .............. Task 모아보기 (체크박스 줄 상태별)
 │   │   ├── [noteId]/lineage/AGENTS.md ... 계보 (stream별 열)
@@ -50,7 +51,7 @@ AGENTS.md (L1)
 ├── src/components/AGENTS.md (L2 ★컴포넌트 카탈로그)
 │   ├── ui/AGENTS.md ..................... Primitive + 디자인 토큰
 │   ├── cira/AGENTS.md ................... CIRA 전용 토큰·primitive(ui)·셸(shell) → ADR 0006
-│   └── {board,docs,infra,interfaceTest,issue,lifeMetric,layout,mpns,project,settings,sprint,study,version,wiki}/AGENTS.md  도메인 컴포넌트 카드
+│   └── {board,docs,infra,interfaceTest,issue,lifeMetric,layout,mpns,project,settings,smartfarm,sprint,study,version,wiki}/AGENTS.md  도메인 컴포넌트 카드
 ├── src/hooks/AGENTS.md (L2 Query 훅·queryKey)
 ├── src/lib/AGENTS.md (L2 API·mock·messaging)
 └── src/test/AGENTS.md (L2 테스트 공용 설정·MSW 백엔드 모양 → docs/testing.md)
@@ -73,6 +74,7 @@ AGENTS.md (L1)
 | **Docs** | `/docs` | 웹 버전 Obsidian형 다중 vault(Private + CIRA 프로젝트 Team, Task 메인 문서·계보): Markdown 노트·폴더·`[[링크]]`·백링크·버전 (d94-query `/api/v1/docs`) |
 | **Life Metric** | `/life-metric` | 삶의 수치화: 템플릿·커스텀 수식(`@code` 참조)으로 지표 계산, 기준값·기록 (d94-query `/api/v1/life-metric`) |
 | **인프라** | `/infra` | 장비 스펙·사용량·유휴 자원·프로세스 Top-N 통합 대시보드 (d94-query `/api/v1/infra` + `d94-infra-agent`) |
+| **SmartFarm PoC** | `/smartfarm-poc` | 스마트팜 본체 3D 디지털 트윈: 구역·부품·연결 보기, 기준정보 변경 → 형상 재계산 (Three.js, 백엔드 없음) |
 | **PDF 학습(Study)** | `/study` | PDF 분할 업로드, 구조화 뷰어, 단어장 툴팁, 마킹·노트 (d94-query `/api/v1/study` + d94-app-pdf 파서) |
 
 - `/home`은 로그인 후 첫 화면인 기능 대시보드입니다. 새 실험은 언제든 추가할 수 있습니다. 다만 아래 공통 규칙은 지켜야 합니다.
@@ -88,7 +90,7 @@ AGENTS.md (L1)
 | 인증          | next-auth v5 beta (Credentials → JWT, `src/auth.ts`)               |
 | 폼            | react-hook-form + zod                                              |
 | 스타일        | Tailwind CSS v3 + `clsx` / `tailwind-merge`, 아이콘 `lucide-react` |
-| 기타          | Recharts(차트), Tiptap(리치 텍스트), react-markdown, CodeMirror 6(`@uiw/react-codemirror`·`@codemirror/{lang-markdown,language,language-data,view,state,autocomplete}`·`@lezer/highlight` — Docs 노트 편집 전용), Docs 보기: `remark-gfm`·`highlight.js`(코드 하이라이트)·`mermaid`(다이어그램, dynamic import), Docs 그래프: `react-force-graph-2d`(dynamic import, ssr 끔) |
+| 기타          | Recharts(차트), Tiptap(리치 텍스트), react-markdown, CodeMirror 6(`@uiw/react-codemirror`·`@codemirror/{lang-markdown,language,language-data,view,state,autocomplete}`·`@lezer/highlight` — Docs 노트 편집 전용), Docs 보기: `remark-gfm`·`highlight.js`(코드 하이라이트)·`mermaid`(다이어그램, dynamic import), Docs 그래프: `react-force-graph-2d`(dynamic import, ssr 끔), 3D: `three`(+`@types/three`, SmartFarm PoC 전용, R3F 없음) |
 | 테스트        | Vitest 4 + jsdom, React Testing Library, MSW 2, coverage-v8 → [docs/testing.md](docs/testing.md) |
 | UI(Radix)     | Radix UI — `@radix-ui/react-dialog` → 공용 `ui/Dialog`, `react-dropdown-menu` → 공용 `ui/DropdownMenu` → [ADR 0006](docs/decisions/0006-cira-design-layer.md) |
 | 패키지 매니저 | npm (`package-lock.json`)                                          |

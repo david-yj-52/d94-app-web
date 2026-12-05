@@ -43,6 +43,7 @@
     "remark-gfm": "^4.0.1",
     "solclientjs": "^10.18.3",
     "tailwind-merge": "^2.5.5",
+    "three": "^0.187.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.1"
   },
@@ -54,6 +55,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "5.2.0",
     "@vitest/coverage-v8": "4.1.12",
     "autoprefixer": "^10.4.20",
