@@ -17,6 +17,7 @@ import {
     Radio,
     Search,
     Server,
+    Sprout,
 } from "lucide-react";
 
 type FeatureItem = {
@@ -121,6 +122,13 @@ const FEATURE_GROUPS: { title: string; desc: string; items: FeatureItem[] }[] = 
                 desc: "delap · OCI VM · Jetson · ESP32 · Vercel 의 스펙과 메모리 · CPU 사용량, 유휴 자원과 프로세스를 한곳에서 봅니다.",
                 icon: Server,
                 iconClass: "bg-slate-100 text-slate-700",
+            },
+            {
+                href: "/smartfarm-poc",
+                label: "SmartFarm PoC",
+                desc: "스마트팜 본체의 구역 · 부품 · 연결을 3D 디지털 트윈으로 보고, 기준정보를 바꿔 형상 변화를 확인합니다.",
+                icon: Sprout,
+                iconClass: "bg-lime-50 text-lime-700",
             },
             {
                 href: "/interface-test",

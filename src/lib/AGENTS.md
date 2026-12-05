@@ -9,7 +9,8 @@
 | `crypto/` | 로그인·회원가입 자격 증명 암호화 (WebCrypto) | ✅ 표준 |
 | `mock/` | 개발용 in-memory mock 백엔드 (`DEV_MOCK_API`) | ✅ 임시 |
 | `messaging/solace/` | Solace WebSocket 설정·훅 | 🧪 Solace 실험 전용 |
-| `routeAccess.ts` | 미들웨어 경로 판정 `classifyPath(pathname)` → `"protected" \| "publicOnly" \| "open"`, 로그인 뒤 복귀 경로 검증 `safeCallbackUrl(raw)`(내부 경로만, 아니면 `/home`), `SESSION_EXPIRED_REASON`. 보호 접두사 `/cira`·`/interface-test`·`/study`·`/ayaan`·`/settings`·`/docs`·`/life-metric`·`/infra` ([architecture](../../docs/architecture.md)) | ✅ 표준 |
+| `routeAccess.ts` | 미들웨어 경로 판정 `classifyPath(pathname)` → `"protected" \| "publicOnly" \| "open"`, 로그인 뒤 복귀 경로 검증 `safeCallbackUrl(raw)`(내부 경로만, 아니면 `/home`), `SESSION_EXPIRED_REASON`. 보호 접두사 `/cira`·`/interface-test`·`/study`·`/ayaan`·`/settings`·`/docs`·`/life-metric`·`/infra`·`/smartfarm-poc` ([architecture](../../docs/architecture.md)) | ✅ 표준 |
+| `smartfarm/` | SmartFarm PoC 3D. `defaultConfig.ts` `DEFAULT_CONFIG`(기본 기준정보 — 노드 id = 메시 `nodeId`)·`flattenNodes(zones)`. `buildScene.ts` `buildScene(config)`(본체 `THREE.Group`, 원점 바닥 중심·+z 앞면, 순수 함수)·`tierHeights`·`meshesByNode`(노드 id → 자기+하위 메시)·`buildConnections`·`nodeIdOf`·`disposeTree`·`ZONE_EXPLODE_DIR`·`CONNECTION_COLORS`. 테스트 `smartfarm.test.ts` | 🧪 SmartFarm PoC 전용 |
 | `api.ts` | 구 fetch 래퍼 (서버·클라이언트 겸용) | 🧪 todo 실험 전용, 새 코드에서 사용 금지 |
 
 ## 1. API 함수 (`api/{domain}.ts`)
