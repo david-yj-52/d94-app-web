@@ -486,7 +486,8 @@ const mockSpaces: Record<string, Array<Record<string, unknown>>> = {};
 const spacesOf = (projectId: string) => (mockSpaces[projectId] ??= [{
     id: `space-${projectId}`, projectId, name: "General", key: "DEFAULT", description: null, presetTypeId: mockPreset[projectId] ?? null,
     adminUserId: "mock-user", adminNm: "나", isDefault: true, sortOrd: 0, canManage: true,
-    presetName: null, presetVersion: null, appliedPresetVersion: null, hasPresetUpdate: false,
+    // 화면 확인용: 원본 프리셋이 바뀐 상태 → 공간 정보에 배지 · [변경사항 반영] 하면 false
+    presetName: "Software Development", presetVersion: 2, appliedPresetVersion: 1, hasPresetUpdate: true,
 }]);
 on("GET", "/v1/projects/:projectId/spaces", ({params}) => ok(spacesOf(params.projectId)));
 on("POST", "/v1/projects/:projectId/spaces", ({params, body}) => {
@@ -511,9 +512,20 @@ on("GET", "/v1/projects/:projectId/features", () => ok([]));
 on("PUT", "/v1/projects/:projectId/features/:featureId/spaces", ({body}) => ok((body.spaceIds as string[] | undefined) ?? []));
 on("POST", "/v1/spaces/:spaceId/sync-preset", ({params}) => {
     const sp = Object.values(mockSpaces).flat().find((s) => s.id === params.spaceId);
-    return sp ? ok({space: Object.assign(sp, {hasPresetUpdate: false}), addedStatuses: [], addedFields: 0}) : notFound("space");
+    return sp ? ok({space: Object.assign(sp, {hasPresetUpdate: false, appliedPresetVersion: sp.presetVersion}), addedStatuses: ["QA"], addedFields: 1}) : notFound("space");
 });
-on("GET", "/v1/projects/:projectId/overview", ({params}) => ok({spaces: spacesOf(params.projectId), features: [], cells: []}));
+on("GET", "/v1/projects/:projectId/overview", ({params}) => {
+    // 화면 확인용 샘플: 기본 공간이 참여한 공통 Feature 1개 + 미지정 행
+    const sid = String(spacesOf(params.projectId)[0].id);
+    const feature = {id: "mock-common", projectId: params.projectId, issueKey: "MOCK-1", title: "원격 펌프 제어", featureScope: "COMMON",
+        spaceId: null, statusNm: "In Progress"};
+    return ok({
+        spaces: spacesOf(params.projectId),
+        features: [{feature, taskCount: 4, children: [], spaceIds: [sid]}],
+        cells: [{featureId: "mock-common", spaceId: sid, todoCount: 1, inProgressCount: 1, doneCount: 2, totalCount: 4},
+            {featureId: null, spaceId: sid, todoCount: 2, inProgressCount: 0, doneCount: 1, totalCount: 3}],
+    });
+});
 const globalDocRules: Array<Record<string, unknown>> = [];
 on("GET", "/v1/cira/doc-rules", () => ok(globalDocRules));
 on("PUT", "/v1/cira/doc-rules/:issueTypeId", ({params, body}) => {
