@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import FormField from "@/components/ui/FormField";
 import {Input, Select, Textarea} from "@/components/ui/Input";
 import {useProjectMembers} from "@/hooks/useProjectSettings";
-import {useCurrentSpace, useDeleteSpace, useUpdateSpace} from "@/hooks/useSpaces";
+import {useCurrentSpace, useDeleteSpace, useSyncPreset, useUpdateSpace} from "@/hooks/useSpaces";
 import {isAxiosError} from "axios";
 import {useSession} from "next-auth/react";
 import {useRouter} from "next/navigation";
@@ -27,6 +27,7 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
     const isAdmin = members.some((m) => m.email === session?.user?.email && m.role === "ADMIN");
     const update = useUpdateSpace(projectId);
     const remove = useDeleteSpace(projectId);
+    const sync = useSyncPreset(projectId);
     const {show, ToastComponent} = useToast();
     const {confirm, ConfirmComponent} = useConfirm();
     const [name, setName] = useState("");
@@ -53,6 +54,13 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
         onError: (e) => show(errMsg(e, "저장하지 못했습니다."), "error"),
     });
 
+    const onSync = () => sync.mutate(space.id, {
+        onSuccess: (r) => show(r.addedStatuses.length || r.addedFields
+            ? `반영했습니다: 상태 ${r.addedStatuses.length}개${r.addedStatuses.length ? ` (${r.addedStatuses.join(", ")})` : ""}, 필드 ${r.addedFields}개`
+            : "새로 받을 항목이 없습니다. 공간에서 지우거나 이름을 바꾼 항목은 되살리지 않습니다."),
+        onError: (e) => show(errMsg(e, "반영하지 못했습니다."), "error"),
+    });
+
     const onDelete = async () => {
         if (!(await confirm(`"${space.name}" 작업 공간을 삭제합니다. 워크플로·필드·보드·산출물 규칙이 함께 지워집니다.`, {confirmLabel: "삭제", danger: true}))) return;
         remove.mutate(space.id, {
@@ -77,6 +85,27 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
                 <FormField label="설명">
                     <Textarea rows={3} value={description} maxLength={500} disabled={!canEdit} onChange={(e) => setDescription(e.target.value)}/>
                 </FormField>
+                <div>
+                    <p className="mb-1.5 text-sm font-medium text-slate-700">작업 공간 프리셋</p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                        <span>{space.presetName ?? "빈 공간 (프리셋 없음)"}</span>
+                        {space.hasPresetUpdate && (
+                            <>
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+                                    원본 프리셋({space.presetName}) 업데이트 있음
+                                </span>
+                                {canEdit && (
+                                    <Button type="button" size="sm" variant="secondary" disabled={sync.isPending} onClick={onSync}>
+                                        {sync.isPending ? "반영 중..." : "변경사항 반영"}
+                                    </Button>
+                                )}
+                            </>
+                        )}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-400">
+                        만들 때 복사한 뒤로는 공간이 따로 운영합니다. 반영하면 원본에 새로 생긴 상태·필드만 추가되고, 이 공간에서 바꾼 것은 그대로 둡니다.
+                    </p>
+                </div>
                 <div>
                     <FormField label="공간 관리자">
                         <Select value={adminUserId} disabled={!isAdmin} onChange={(e) => setAdminUserId(e.target.value)}>

@@ -56,11 +56,13 @@ export default function CreateIssueModal({
     // V650: 작업 공간 · 유형 · Feature(공통/단위)
     const {data: spaces = []} = useSpaces(projectId);
     const {data: issueTypes = []} = useIssueTypes();
-    const {data: featureTree = []} = useFeatures(projectId);
     const [spaceId, setSpaceId] = useState(initialSpaceId ?? "");
     const effectiveSpaceId = spaceId || spaces.find((sp) => sp.isDefault)?.id || "";
     const [issueTypeId, setIssueTypeId] = useState("");
     const isFeature = issueTypes.find((t) => t.id === issueTypeId)?.typeNm === "Feature";
+    // Task 는 그 팀이 참여한 공통 + 그 팀 단위만 (V680). 단위 Feature 의 상위는 모든 공통 중에서 (연결하면 팀이 자동 참여)
+    const {data: featureTree = []} = useFeatures(projectId, isFeature ? null : effectiveSpaceId || null);
+    const [joinSpaceIds, setJoinSpaceIds] = useState<string[]>([]);
     const [common, setCommon] = useState(false);
     const [featureId, setFeatureId] = useState("");
     // 고를 수 있는 Feature: 공통 + (Task 면) 같은 공간 단위. 단위 Feature 는 공통 아래에만, 공통 Feature 는 연결 없음
@@ -106,6 +108,7 @@ export default function CreateIssueModal({
             spaceId: effectiveSpaceId || undefined,
             featureScope: isFeature ? (common ? "COMMON" : "UNIT") : undefined,
             featureId: (isFeature && common) ? undefined : featureId || undefined,
+            spaceIds: isFeature && common && joinSpaceIds.length ? joinSpaceIds : undefined,
             priority: data.priority,
             statusId: initialStatusId,
             assigneeId: data.assigneeId || undefined,
@@ -152,6 +155,22 @@ export default function CreateIssueModal({
                             <input type="checkbox" checked={common} onChange={(e) => setCommon(e.target.checked)}/>
                             공통 Feature (여러 작업 공간을 아우르고 항상 최상위로 정렬)
                         </label>
+                    )}
+                    {isFeature && common && (
+                        <fieldset className="space-y-1">
+                            <legend className="text-sm font-medium text-slate-700">참여 팀</legend>
+                            <div className="flex flex-wrap gap-3 text-sm text-slate-700">
+                                {spaces.map((sp) => (
+                                    <label key={sp.id} className="flex items-center gap-1.5">
+                                        <input type="checkbox" checked={joinSpaceIds.includes(sp.id)}
+                                               onChange={(e) => setJoinSpaceIds(e.target.checked
+                                                   ? [...joinSpaceIds, sp.id] : joinSpaceIds.filter((id) => id !== sp.id))}/>
+                                        {sp.name}
+                                    </label>
+                                ))}
+                            </div>
+                            <p className="text-xs text-slate-400">나중에 Feature 목록에서 바꿀 수 있고, 팀의 Task 를 연결하면 그 팀이 자동으로 참여합니다.</p>
+                        </fieldset>
                     )}
                     {!(isFeature && common) && (
                         <FormField label={isFeature ? "상위 공통 Feature" : "Feature"}>

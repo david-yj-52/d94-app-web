@@ -15,6 +15,13 @@ const cols = [
 const ids = (cs: BoardColumnResponse[]) => cs.flatMap((c) => c.issues.map((i) => i.id));
 
 describe("board filterColumns", () => {
+    it("Feature 필터: 고른 Feature(공통이면 그 아래 단위 포함) 에 연결된 카드만", () => {
+        const fc = [col("c1", [{...issue("a", "CIRA-1", "a"), featureId: "common"}, {...issue("b", "CIRA-2", "b"), featureId: "unit"},
+            {...issue("c", "CIRA-3", "c"), featureId: "other"}, issue("d", "CIRA-4", "d")])];
+        expect(ids(filterColumns(fc, {featureIds: new Set(["common", "unit"])}))).toEqual(["a", "b"]);
+        expect(filterColumns(fc, {featureIds: null})).toBe(fc);
+    });
+
     it("내 이슈만: 이메일 대소문자 무시, 담당자 없는 이슈 제외, 빈 컬럼 유지", () => {
         const r = filterColumns(cols, {mineEmail: "dev@example.com"});
         expect(ids(r)).toEqual(["mine"]);

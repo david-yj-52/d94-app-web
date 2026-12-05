@@ -76,7 +76,8 @@
 | issue | ColumnPicker, FieldLibraryDialog, FieldValue, CustomFieldInput | 사람별 컬럼 선택·순서·만들기·가져오기 · 라이브러리 가져오기 창 · 필드 값 표시 · 사용자 정의 필드 입력 | `issues`, `issues/[issueId]`, `settings/fields` | [issue](issue/AGENTS.md) |
 | issue | CommentSection, AttachmentSection | 댓글(멘션·이모지·답글)·첨부(DnD 업로드) | `issues/[issueId]` | [issue](issue/AGENTS.md) |
 | issue | IssueDocsSection | Task 연결 Docs(메인 노트·슬롯 파생·계보) | `issues/[issueId]` | [issue](issue/AGENTS.md) |
-| issue | FeatureTree | 2단계 Feature 트리 (공통 배지·공간 배지·Task 수) | `features` | [issue](issue/AGENTS.md) |
+| issue | FeatureTree | 2단계 Feature 트리 (공통 배지·참여 팀 칩·[팀] 편집·공간 배지·Task 수) | `features` | [issue](issue/AGENTS.md) |
+| issue | OverviewMatrix | Feature × 팀 매트릭스 (진행률 바·완료/전체·미지정 행, 셀 선택) | `overview` | [issue](issue/AGENTS.md) |
 | interfaceTest | InterfaceRequestPanel, InterfaceCallLog, InterfaceItemTable, MethodBadge, PumpControlPanel | REST 메서드별 통신 확인 + Admin 전용 PUMP1 MQTT 제어 | `/interface-test` 🧪 | [interfaceTest](interfaceTest/AGENTS.md) |
 | lifeMetric | MetricCard, MetricCreateModal, FormulaEditor, BaselineForm, LogPanel | 삶의 수치화 지표 카드·생성(템플릿/수식 빌더)·기준값·기록 | `/life-metric` 🧪 | [lifeMetric](lifeMetric/AGENTS.md) |
 | infra | NodeCard, UsageBar, NodeFormModal, ServiceFormModal, MetricChart, ProcessTable, format | 인프라 노드 카드·사용률 막대·노드/서비스 등록·추이 차트·프로세스 Top-N | `/infra/**` 🧪 | [infra](infra/AGENTS.md) |
