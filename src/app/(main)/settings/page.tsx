@@ -2,6 +2,7 @@
 
 import {useRouter, useSearchParams} from "next/navigation";
 import {Suspense} from "react";
+import AccountLinkPanel from "@/components/settings/AccountLinkPanel";
 import ApiTokenSettingsPanel from "@/components/settings/ApiTokenSettingsPanel";
 import AyaanSettingsPanel from "@/components/settings/AyaanSettingsPanel";
 import CiraSettingsPanel from "@/components/settings/CiraSettingsPanel";
@@ -10,6 +11,7 @@ import GeneralSettingsPanel from "@/components/settings/GeneralSettingsPanel";
 import SettingsNav from "@/components/settings/SettingsNav";
 import {SkeletonCard} from "@/components/ui/Skeleton";
 import {useIsAdmin} from "@/hooks/useSettings";
+import {startSocialLink} from "./accountActions";
 import {DEFAULT_GROUP, SETTING_GROUPS} from "./groups";
 
 function SettingsScreen() {
@@ -36,6 +38,7 @@ function SettingsScreen() {
                     : group.id === "cira" ? <CiraSettingsPanel readOnly={!isAdmin}/>
                     : group.id === "ayaan" ? <AyaanSettingsPanel/>
                     : group.id === "api-tokens" ? <ApiTokenSettingsPanel isAdmin={isAdmin}/>
+                    : group.id === "account" ? <AccountLinkPanel result={params.get("result")} onConnect={startSocialLink}/>
                     : <EmptyGroupPanel group={group}/>}
             </div>
         </div>

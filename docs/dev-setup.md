@@ -20,6 +20,9 @@
 | `AUTH_TRUST_HOST` | next-auth | localhost 외 호스트에서 `next start`로 실행할 때 `true` |
 | `DEV_MOCK_API` | `src/lib/mock/router.ts` | `true`면 `/api/proxy`가 mock으로 응답 (production에서는 무시) |
 | `BACKEND_URL` | 프록시, 로그인 | 서버 사이드에서 쓰는 백엔드 주소 |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | 소셜 로그인 | Google OAuth 클라이언트. 리디렉션 URI `{사이트}/api/auth/callback/google`. 없으면 버튼 없음 |
+| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | 소셜 로그인 | GitHub OAuth App. callback `{사이트}/api/auth/callback/github` |
+| `OAUTH_BRIDGE_SECRET` | 소셜 로그인 | d94-query 와 같은 값 (프로필 서명). 없으면 소셜 로그인 실패 |
 | `SOLACE_USER_NAME`, `SOLACE_USER_PWD` | 미사용 | solaceConfig.ts가 값을 하드코딩하고 있어 실제로 쓰이지 않음 |
 
 `.env.local`은 커밋하지 않습니다(`.gitignore`에 포함됨). 새 변수를 추가하면 `.env.sample`과 이 표를 함께 갱신하세요.

@@ -51,3 +51,10 @@
 { group: SettingGroup }
 ```
 - "아직 설정 항목이 없습니다." 또는 `group.link` 가 있으면 "기존 설정 화면으로 이동 →" 링크.
+
+### AccountLinkPanel — `@/components/settings/AccountLinkPanel`
+```ts
+{ result: string | null; onConnect: (provider: "google" | "github") => Promise<void> }
+```
+- 소셜(Google·GitHub) 연결·해제(`useSocialLinks`·`useUnlinkSocial`), 비밀번호 없는 소셜 가입자만 비밀번호 설정(`useSetInitialPassword`), 연결된 AI 앱 목록·해제(`useOAuthConnections`·`useDisconnectOAuth`).
+- 연결은 `onConnect`(서버 액션 `startSocialLink`: 표시 쿠키 + `signIn`) → 돌아오면 `?result=` 안내.

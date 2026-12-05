@@ -69,6 +69,8 @@
 | 폴더 | 컴포넌트 | 용도 | 사용처 | 카드 |
 |---|---|---|---|---|
 | auth | LoginForm, RegisterForm | 로그인·회원가입 폼 (react-hook-form + zod) | `/login`, `/register`, ReauthModal | §5 |
+| auth | SocialLoginButtons, LinkOAuthForm, OAuthConsent | 소셜 로그인 버튼 · 기존 계정 비밀번호 연결 · 외부 AI OAuth 동의 | `/login`, `/register`, `/login/link-oauth`, `/oauth/authorize` | §5 |
+| settings | AccountLinkPanel | 계정 연동(소셜 연결·해제, 비밀번호 설정, 연결된 AI 앱 해제) | `/settings?group=account` | [settings](settings/AGENTS.md) |
 | auth | ReauthModal, SessionActivity | 세션 만료 시 그 자리 재로그인 모달 · 사용자 입력 시 세션 활동 신호 | `Providers` | §5 |
 | board | KanbanBoard › KanbanColumn › KanbanCard | 칸반 보드 (HTML5 DnD) | `boards/[boardId]` | [board](board/AGENTS.md) |
 | board | CreateBoardModal, AddColumnModal | 보드 생성, 컬럼 추가·편집 | `boards`, KanbanBoard | [board](board/AGENTS.md) |
@@ -112,6 +114,11 @@ RegisterForm()                          // props 없음
 - LoginForm은 `useLogin`(`hooks/useAuth`)을 호출합니다. 결과 false → "이메일 또는 비밀번호가 올바르지 않습니다", throw(공개키 조회 실패) → "서버에 연결할 수 없습니다". `reason`이 `LOGIN_NOTICES`에 있으면 폼 위에 안내(amber)를 띄웁니다.
 - RegisterForm은 `useRegister`로 가입한 뒤 같은 계정으로 `useLogin` 해서 `/home` 으로 보냅니다. 자동 로그인이 실패하면 `/login`으로 보냅니다. 오류 안내: 400 "이미 가입된 이메일", 401 "서버에서 거절"(UMD public-paths 누락), 502 이상·연결 실패 "일시적으로 연결할 수 없음".
 - 사용처: `(auth)/login/page.tsx`, `(auth)/register/page.tsx`, `ReauthModal`
+- LoginForm 추가 props `error?`(소셜 실패 코드 → `SOCIAL_ERRORS` 안내)·`socialProviders?`, RegisterForm `{socialProviders?}` → `SocialLoginButtons({providers, callbackUrl})`(`signIn(provider)`).
+
+### LinkOAuthForm / OAuthConsent — `@/components/auth/LinkOAuthForm`, `@/components/auth/OAuthConsent`
+- LinkOAuthForm `{linkToken, email}`: 비밀번호를 `{linkToken, password}` 로 암호화(purpose login) → `signIn("oauth-link")`.
+- OAuthConsent `{clientId, redirectUri, responseType, scope?, state?, codeChallenge, codeChallengeMethod}`: `useOAuthClient`·`useApproveOAuth`. S256·code 가 아니거나 앱·redirect_uri 가 무효면 오류만 표시.
 
 ### ReauthModal / SessionActivity — `@/components/auth/ReauthModal`, `@/components/auth/SessionActivity`
 ```ts

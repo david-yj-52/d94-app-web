@@ -1,8 +1,14 @@
-import NextAuth from "next-auth";
+import NextAuth, {type Account, type Profile, type User} from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import GitHub from "next-auth/providers/github";
+import Google from "next-auth/providers/google";
+import {cookies} from "next/headers";
 
 import {isMockEnabled} from "@/lib/mock/enabled";
+import {readSessionToken} from "@/lib/auth/accessToken";
+import {bridgePost, githubVerifiedEmail, type SocialProfile} from "@/lib/auth/oauthBridge";
 import {isAccessTokenExpired, isSessionExpired, MAX_SESSION_MS, needsRefresh} from "@/lib/auth/sessionPolicy";
+import {SOCIAL_LINK_COOKIE} from "@/lib/auth/socialLink";
 import type {EncryptedCredential} from "@/types/auth";
 
 const API_BASE_URL = process.env.BACKEND_URL;
@@ -98,6 +104,72 @@ async function backendLogin(enc: EncryptedCredential): Promise<AuthUser | null> 
     }
 }
 
+/** 소셜 로그인·연계 확인 응답(ApiResponse<LoginResponse>) → 세션 사용자. refreshToken 은 JSON 본문에 있다 */
+function userFromLoginData(data: { accessToken: string; refreshToken?: string }): AuthUser {
+    const email = emailFromAccessToken(data.accessToken) ?? "user";
+    return {id: email, email, name: email, accessToken: data.accessToken, refreshToken: data.refreshToken};
+}
+
+/** NextAuth 가 받은 Google·GitHub 프로필 → d94-query 로 보낼 프로필. 지원하지 않는 제공자면 null */
+async function socialProfile(account: Account, profile: Profile | undefined, user: User): Promise<SocialProfile | null> {
+    if (account.provider === "google") {
+        return {
+            provider: "GOOGLE", providerUserId: account.providerAccountId,
+            email: (profile?.email as string | undefined) ?? null,
+            emailVerified: profile?.email_verified === true,
+            name: user.name, avatarUrl: user.image,
+        };
+    }
+    if (account.provider === "github") {
+        const email = await githubVerifiedEmail(account.access_token);
+        return {
+            provider: "GITHUB", providerUserId: account.providerAccountId,
+            email, emailVerified: email !== null, name: user.name, avatarUrl: user.image,
+        };
+    }
+    return null;
+}
+
+/**
+ * 소셜 인증이 끝난 직후 (signIn 콜백). true = 세션 생성, 문자열 = 그 경로로 보내고 세션은 만들지 않는다.
+ * - 설정 > 계정 연동에서 시작한 연결(링크 쿠키 + 기존 세션): 현재 세션은 그대로 두고 연계만 한다
+ * - 그 외: d94-query 소셜 로그인. 같은 이메일 계정이 있으면 /login/link-oauth 로 비밀번호 확인
+ */
+async function handleSocialSignIn(account: Account, profile: Profile | undefined, user: User): Promise<boolean | string> {
+    const social = await socialProfile(account, profile, user);
+    if (!social) return "/login?error=OAUTH_UNSUPPORTED";
+
+    const jar = await cookies();
+    if (jar.get(SOCIAL_LINK_COOKIE)) {
+        jar.delete(SOCIAL_LINK_COOKIE);
+        const session = await readSessionToken(new Request("http://internal", {headers: {cookie: jar.toString()}}));
+        if (!session?.accessToken || isAccessTokenExpired(session)) return "/login?reason=expired";
+        const res = await bridgePost("/v1/account/oauth-links", social, session.accessToken);
+        const code = res?.ok ? "linked" : (await res?.json().catch(() => null))?.code ?? "OAUTH_LINK_FAILED";
+        return `/settings?group=account&result=${encodeURIComponent(code)}`;
+    }
+
+    try {
+        const res = await bridgePost("/v1/auth/oauth/login", social);
+        if (!res) return "/login?error=OAUTH_BRIDGE_DISABLED";
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+            // jwt 콜백이 user 의 토큰을 세션 쿠키로 옮긴다
+            Object.assign(user, userFromLoginData(json.data));
+            return true;
+        }
+        if (res.status === 409 && json?.code === "OAUTH_LINK_REQUIRED") {
+            const q = new URLSearchParams({token: json.data.linkToken, email: json.data.email});
+            return `/login/link-oauth?${q}`;
+        }
+        console.warn(`[auth] 소셜 로그인 실패 ${await describeFailure(res.clone()).catch(() => `status=${res.status}`)}`);
+        return `/login?error=${encodeURIComponent(json?.code ?? "OAUTH_LOGIN_FAILED")}`;
+    } catch (error) {
+        console.error("[auth] 소셜 로그인 요청 실패:", error);
+        return "/login?error=OAUTH_LOGIN_FAILED";
+    }
+}
+
 /** 백엔드 refresh (회전: 새 refreshToken 이 Set-Cookie 로 온다). 실패면 null — 이유만 로그에 남긴다 (토큰 값은 남기지 않음) */
 async function backendRefresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string } | null> {
     try {
@@ -154,9 +226,32 @@ export const {handlers, auth, signIn, signOut} = NextAuth({
                 return backendLogin(enc);
             },
         }),
+        // 소셜 계정과 같은 이메일의 기존 계정: linkToken + 비밀번호(암호화 봉투)로 연계 확인 후 로그인 (/login/link-oauth)
+        Credentials({
+            id: "oauth-link",
+            credentials: {enc: {type: "text"}},
+            async authorize(credentials) {
+                const enc = parseEnvelope(credentials?.enc);
+                if (!enc) return null;
+                const res = await authFetch("/v1/auth/oauth/link-confirm", {enc});
+                const json = res.ok ? await res.json() : null;
+                if (!json?.success) {
+                    console.warn(`[auth] 소셜 연계 확인 실패 ${res.ok ? "success=false" : await describeFailure(res)}`);
+                    return null;
+                }
+                return userFromLoginData(json.data);
+            },
+        }),
+        // 환경 변수(AUTH_GOOGLE_ID/SECRET, AUTH_GITHUB_ID/SECRET)가 있을 때만 — 로컬·mock 은 그대로 동작
+        ...(process.env.AUTH_GOOGLE_ID ? [Google] : []),
+        ...(process.env.AUTH_GITHUB_ID ? [GitHub({authorization: {params: {scope: "read:user user:email"}}})] : []),
     ],
 
     callbacks: {
+        async signIn({user, account, profile}) {
+            if (!account || account.type === "credentials") return true;
+            return handleSocialSignIn(account, profile, user);
+        },
         // 백엔드 토큰은 암호화된 세션 쿠키(JWE) 안에만 둔다. 서버 쪽에서는 lib/auth/accessToken 으로 꺼낸다
         // refresh 는 update(POST /api/auth/session) 때만 한다 — 클라이언트가 한 번에 하나씩 보내므로 회전 경합이 없다 (ADR 0007)
         async jwt({token, user, trigger, session}) {

@@ -58,6 +58,7 @@ UMD ui-guide §5 정비안을 따른 투명 프록시입니다.
 | 파일 | 역할 |
 |---|---|
 | `src/auth.ts` | next-auth v5 설정. Credentials provider는 브라우저가 암호화한 봉투(`enc`)만 받아 **복호화하지 않고** `POST ${BACKEND_URL}/v1/auth/login`에 `{enc}`로 전달하고, 받은 `accessToken`과 응답 `Set-Cookie` 의 `refreshToken`을 JWT에 저장. `jwt` 콜백이 유휴·절대 만료를 검사하고, 세션 update 때 만료가 가까우면 `POST /v1/auth/refresh`(본문 `{refreshToken}` — UMD 가 요청 Cookie 를 버림)로 회전. 로그아웃하면 `POST /v1/auth/logout` 으로 refreshToken 폐기. 평문 email·password 는 받지 않는다(ADR 0004). 표시 이름·이메일은 accessToken 의 `sub`(d94-query 는 이메일). mock 모드(`DEV_MOCK_API`)면 로그인도 mock 이 복호화한다. 로그인·가입 실패 이유(상태, `x-umd-error`, 오류 코드)는 `[auth]` 로 Vercel 런타임 로그에 남긴다 |
+| 소셜 로그인 (`src/auth.ts`) | Google·GitHub provider(환경 변수 있을 때만). `signIn` 콜백이 프로필을 `OAUTH_BRIDGE_SECRET` 으로 서명해 `POST /v1/auth/oauth/login` → 성공 토큰을 세션에, 409 `OAUTH_LINK_REQUIRED` 면 `/login/link-oauth`, 미확인 이메일 등은 `/login?error=`. 링크 쿠키(`SOCIAL_LINK_COOKIE`)가 있으면 현재 세션을 유지한 채 `POST /v1/account/oauth-links` 만 하고 설정으로 돌아간다. Credentials `oauth-link` 는 `POST /v1/auth/oauth/link-confirm`(암호화 봉투) |
 | `src/next-auth.d.ts` | 세션·JWT 타입 확장. `Session`에는 표시용 `user`만, `JWT`(암호화된 쿠키)에 `accessToken`·`accessTokenExpiresAt`·`refreshToken`·`loginAt`·`lastActiveAt` |
 | `src/lib/auth/accessToken.ts` | **서버 전용** `readSessionToken(request)`: 세션 쿠키(JWE)를 **읽기만** 해서 JWT 반환(만료 정책상 끝난 세션이면 null, https·http 쿠키 이름 둘 다 시도). 미들웨어·`/api/proxy`가 사용. `getBackendAccessToken(request)`: accessToken(만료면 undefined), `/api/attachments/[id]`가 사용 |
 | `src/lib/auth/sessionPolicy.ts` | 만료 정책 순수 함수. 유휴 30분·절대 12시간·refresh 2분 전 상수, `isSessionExpired`·`isAccessTokenExpired`·`needsRefresh` |
@@ -68,7 +69,7 @@ UMD ui-guide §5 정비안을 따른 투명 프록시입니다.
 | `src/middleware.ts` | 로그인 여부에 따른 리다이렉트. next-auth `auth()` 래퍼를 쓰지 않고 `readSessionToken` 으로 판정(쿠키를 다시 쓰지 않음 — refresh 로 회전된 쿠키를 덮지 않도록) |
 
 `src/middleware.ts` 규칙 (판정은 `src/lib/routeAccess.ts`의 `classifyPath`, 테스트 `routeAccess.test.ts`):
-- **보호 경로**: `/cira/**`, `/interface-test`, `/study/**`, `/ayaan/**`, `/settings`, `/docs/**`, `/life-metric/**`, `/infra/**`, `/smartfarm-poc/**`. 비로그인 상태면 `/login?callbackUrl={경로+쿼리}`로 보내고, 세션 쿠키가 남아 있었으면(만료) `reason=expired` 도 붙입니다. 로그인 뒤 `safeCallbackUrl`(내부 경로만)로 검증한 경로로 돌아갑니다. 단 `/cira/register`(예전 가입 경로)는 열어 둡니다.
+- **보호 경로**: `/cira/**`, `/interface-test`, `/study/**`, `/ayaan/**`, `/settings`, `/docs/**`, `/life-metric/**`, `/infra/**`, `/smartfarm-poc/**`, `/oauth/**`(외부 AI 동의). 비로그인 상태면 `/login?callbackUrl={경로+쿼리}`로 보내고, 세션 쿠키가 남아 있었으면(만료) `reason=expired` 도 붙입니다. 로그인 뒤 `safeCallbackUrl`(내부 경로만)로 검증한 경로로 돌아갑니다. 단 `/cira/register`(예전 가입 경로)는 열어 둡니다.
 - **비로그인 전용**: `/login`, `/register`. 로그인 상태면 `/home`으로 보냅니다.
 - **예전 CIRA 경로**(`/projects/**`, `/dashboard`, `/search/**`, `/notifications`)는 `next.config.mjs`의 `redirects()`가 미들웨어보다 먼저 `/cira/...`로 영구 redirect합니다(쿼리 유지). d94-query 위키가 만드는 `/issues/{key}` 링크는 `/cira/search?q={key}`로 보냅니다.
 - 정적 확장자(png, svg, css, js 등)는 통과시킵니다. `public/` 이미지가 리다이렉트되지 않게 하기 위함입니다.
