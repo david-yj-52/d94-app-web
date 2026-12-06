@@ -62,7 +62,7 @@ export default function ProjectDocRulesPage({params}: { params: Promise<{ projec
         <>
             <div className="mb-6">
                 <h2 className="text-xl font-bold text-slate-900">
-                    문서 관리 {spaceMode ? `· 작업 공간 ${space.name}` : "· 프로젝트 공통"}
+                    산출물 규칙 {spaceMode ? `· ${space.name} 공간` : "· 프로젝트 공통"}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                     Task가 만들어지면 팀 Docs의 <code className="rounded bg-slate-100 px-1">task/프로젝트키/Task키</code>에 메인 문서가 생깁니다.
@@ -94,7 +94,7 @@ export default function ProjectDocRulesPage({params}: { params: Promise<{ projec
                             <li key={r.id ?? r.folderName} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
                                 <span aria-hidden>{r.locked ? "🔒" : "↑"}</span>
                                 <span className="font-medium">{r.folderName}</span>
-                                <span className="text-xs text-slate-400">
+                                <span className="text-xs text-slate-500">
                                     {r.locked ? "기준정보 공통 규칙 — 프로젝트·공간에서 바꿀 수 없음" : "프로젝트 공통 규칙"}
                                 </span>
                             </li>

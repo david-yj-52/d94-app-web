@@ -245,7 +245,7 @@ export default function SettingsGitPage({
                             required
                             className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-d94-brand"
                         />
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-slate-500">
                             토큰은 암호화되어 저장되며 Webhook 인증에만 사용됩니다.
                         </p>
                     </div>
@@ -285,7 +285,7 @@ export default function SettingsGitPage({
               </Badge>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm text-slate-800 truncate">{item.message}</p>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="text-xs text-slate-500 mt-0.5">
                                     {item.author} ·{" "}
                                     {new Date(item.createdAt).toLocaleString("ko-KR", {
                                         month: "short",

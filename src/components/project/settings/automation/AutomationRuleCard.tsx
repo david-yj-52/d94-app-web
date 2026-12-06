@@ -37,9 +37,10 @@ interface Props {
     projectId: string;
     onEdit: (rule: AutomationRule) => void;
     onDeleted: () => void;
+    onError?: (message: string) => void;
 }
 
-export default function AutomationRuleCard({rule, projectId, onEdit, onDeleted}: Props) {
+export default function AutomationRuleCard({rule, projectId, onEdit, onDeleted, onError}: Props) {
     const {confirm, ConfirmComponent} = useConfirm();
     const [showExecutions, setShowExecutions] = useState(false);
     const {data: executions, isLoading: execLoading} = useRuleExecutions(
@@ -52,8 +53,7 @@ export default function AutomationRuleCard({rule, projectId, onEdit, onDeleted}:
         updateRule(
             {ruleId: rule.id, data: {isActive: !rule.isActive}},
             {
-                onError: () => {
-                }
+                onError: () => onError?.("규칙을 켜고 끄지 못했습니다."),
             },
         );
     };
@@ -98,21 +98,18 @@ export default function AutomationRuleCard({rule, projectId, onEdit, onDeleted}:
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <Button variant="unstyled"
+                    <Button variant="ghost" size="sm"
                         onClick={() => setShowExecutions((v) => !v)}
-                        className="text-xs text-slate-400 hover:text-slate-600"
                     >
                         {showExecutions ? "이력 닫기" : "이력 보기"}
                     </Button>
-                    <Button variant="unstyled"
+                    <Button variant="ghost" size="sm"
                         onClick={() => onEdit(rule)}
-                        className="text-xs text-blue-500 hover:text-d94-brand-hover"
                     >
                         수정
                     </Button>
-                    <Button variant="unstyled"
+                    <Button variant="ghost" size="sm" className="hover:bg-red-50 hover:text-red-600"
                         onClick={handleDelete}
-                        className="text-xs text-red-400 hover:text-red-600"
                     >
                         삭제
                     </Button>

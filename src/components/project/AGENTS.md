@@ -41,8 +41,9 @@
 
 ### AutomationRuleCard — `@/components/project/settings/automation/AutomationRuleCard`
 ```ts
-{ rule: AutomationRule; projectId: string; onEdit: (rule: AutomationRule) => void; onDeleted: () => void }
+{ rule: AutomationRule; projectId: string; onEdit: (rule: AutomationRule) => void; onDeleted: () => void; onError?: (message: string) => void }
 ```
+- 켜기/끄기 실패 → `onError("규칙을 켜고 끄지 못했습니다.")`(페이지가 토스트). 이력·수정·삭제는 `ghost sm` 버튼(삭제는 hover 때만 빨강).
 - 같은 파일에서 `TRIGGER_LABEL`, `ACTION_LABEL` 상수도 export합니다.
 
 ### AutomationRuleModal — `@/components/project/settings/automation/AutomationRuleModal`

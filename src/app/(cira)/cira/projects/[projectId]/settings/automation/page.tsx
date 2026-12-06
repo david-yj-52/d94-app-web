@@ -114,6 +114,7 @@ export default function SettingsAutomationPage({
                             projectId={projectId}
                             onEdit={openEdit}
                             onDeleted={() => show("규칙이 삭제되었습니다.")}
+                            onError={(m) => show(m, "error")}
                         />
                     ))}
                 </div>

@@ -96,7 +96,7 @@ export default function SettingsGeneralPage({
                         className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center text-sm text-slate-500 font-mono">
                         {project?.key ?? "-"}
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">프로젝트 키는 변경할 수 없습니다.</p>
+                    <p className="mt-1 text-xs text-slate-500">프로젝트 키는 변경할 수 없습니다.</p>
                 </div>
 
                 <div>

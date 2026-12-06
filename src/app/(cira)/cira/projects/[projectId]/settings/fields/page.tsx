@@ -59,7 +59,7 @@ export default function ProjectFieldsPage({params}: { params: Promise<{ projectI
         <>
             <div className="mb-6">
                 <h2 className="text-xl font-bold text-slate-900">필드</h2>
-                <p className="mt-1 text-sm text-slate-500">이 프로젝트의 Task가 관리하는 값입니다. 목록에 보일 컬럼은 각자 Task 목록의 [컬럼]에서 고릅니다.</p>
+                <p className="mt-1 text-sm text-slate-500">이 작업 공간 Task 에 보일 필드입니다. 목록에 보일 컬럼은 각자 Task 목록의 [컬럼]에서 고릅니다.</p>
             </div>
 
             <section className="mb-8 max-w-2xl">
@@ -82,9 +82,9 @@ export default function ProjectFieldsPage({params}: { params: Promise<{ projectI
                         <li key={f.fieldKey} className="flex min-h-11 items-center gap-2 px-3 text-sm">
                             <span className="flex-1">
                                 {f.name}
-                                {f.kind === "cf" && <span className="ml-2 text-xs text-slate-400">{CUSTOM_FIELD_TYPE_LABELS[f.fieldType]}{f.required ? " · 필수" : ""}</span>}
+                                {f.kind === "cf" && <span className="ml-2 text-xs text-slate-500">{CUSTOM_FIELD_TYPE_LABELS[f.fieldType]}{f.required ? " · 필수" : ""}</span>}
                                 {f.sourceFieldId && (
-                                    <span className="ml-2 text-xs text-slate-400">· {f.sourceName ? `'${f.sourceName}'에서 가져옴` : "원본 삭제됨"}</span>
+                                    <span className="ml-2 text-xs text-slate-500">· {f.sourceName ? `'${f.sourceName}'에서 가져옴` : "원본 삭제됨"}</span>
                                 )}
                             </span>
                             <Button variant="unstyled" type="button" aria-label={`${f.name} 위로`} disabled={i === 0} onClick={() => move(i, -1)}
