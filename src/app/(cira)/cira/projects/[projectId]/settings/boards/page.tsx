@@ -38,9 +38,9 @@ export default function SpaceBoardsPage({params}: { params: Promise<{ projectId:
                 {boards.map((b) => (
                     <li key={b.id} className="flex min-h-11 items-center gap-2 px-3 text-sm">
                         <Link href={withSpace(`/cira/projects/${projectId}/boards/${b.id}`)} className="flex-1 text-slate-800 hover:underline">{b.boardNm}</Link>
-                        <span className="text-xs text-slate-400">{TYPE_LABEL[b.boardType] ?? b.boardType}</span>
+                        <span className="text-xs text-slate-500">{TYPE_LABEL[b.boardType] ?? b.boardType}</span>
                         {canManage && (
-                            <Button variant="ghost" size="sm" type="button" className="text-red-500 hover:bg-red-50"
+                            <Button variant="ghost" size="sm" className="hover:bg-red-50 hover:text-red-600" type="button"
                                     onClick={async () => {
                                         if (!(await confirm(`"${b.boardNm}" 보드를 삭제할까요? Task 는 지워지지 않습니다.`, {confirmLabel: "삭제", danger: true}))) return;
                                         remove.mutate(b.id, {onError: (e) => show(errMsg(e, "삭제하지 못했습니다."), "error")});

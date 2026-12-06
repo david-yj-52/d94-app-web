@@ -162,7 +162,7 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
                         {open && projectMenu.map((m) => (
                             <NavItem key={m.href} {...m} collapsed={collapsed} indent/>
                         ))}
-                        {open && isAdmin && (collapsed
+                        {open && (collapsed
                             ? <NavItem href={`${base}/settings`} label="프로젝트 설정" icon={Settings} active={onProjectSettings(pathname, base)} collapsed/>
                             : (
                                 <>

@@ -237,7 +237,7 @@ export default function SettingsWorkflowPage({
     return (
         <>
             <div className="mb-6">
-                <h2 className="text-xl font-bold text-slate-900">워크플로우</h2>
+                <h2 className="text-xl font-bold text-slate-900">워크플로</h2>
                 <p className="text-sm text-slate-500 mt-1">
                     Task 상태와 전이 규칙을 관리합니다.
                 </p>
@@ -284,11 +284,10 @@ export default function SettingsWorkflowPage({
                     </Badge>
                                     </div>
                                     {isAdmin && (
-                                        <Button variant="unstyled"
+                                        <Button variant="ghost" size="sm" className="hover:bg-red-50 hover:text-red-600"
                                             onClick={() =>
                                                 handleDeleteStatus(status.id, status.statusNm)
                                             }
-                                            className="text-xs text-red-400 hover:text-red-600"
                                         >
                                             삭제
                                         </Button>
@@ -324,7 +323,7 @@ export default function SettingsWorkflowPage({
                                     </Button>
                                 )}
                             </div>
-                            <p className="text-xs text-slate-400 mb-3">
+                            <p className="text-xs text-slate-500 mb-3">
                                 체크된 칸은 해당 상태 간 전이가 허용됨을 의미합니다.
                             </p>
                             <TransitionMatrix

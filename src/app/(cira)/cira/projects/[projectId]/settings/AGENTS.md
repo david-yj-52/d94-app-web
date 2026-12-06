@@ -8,20 +8,21 @@
 |---|---|---|
 | `/cira/projects/:id/settings` | `page.tsx` | 기본 정보 (이름·설명 수정, 키는 변경 불가) |
 | `…/settings/fields` | `fields/page.tsx` | 지금 작업 공간의 필드 세트 — 고정 필드(잠김) · 공간 필드(프리셋에서 온 것 포함, 순서·제거·출처) · 프로젝트 필드 생성·라이브러리 가져오기·수정·삭제 |
-| `…/settings/docs` | `docs/page.tsx` | 문서 관리(산출물 규칙): 🔒 기준정보에서 가져온 공통 규칙 · 프로젝트 공통 슬롯 · (`?space=` 면) 공간 슬롯 — 이름·기본 종류·트랙·템플릿·Task 생성 때 폴더 만들기 |
+| `…/settings/docs` | `docs/page.tsx` | 산출물 규칙(화면 제목 "산출물 규칙 · 프로젝트 공통" / "· {팀} 공간"): 🔒 기준정보에서 가져온 공통 규칙 · 프로젝트 공통 슬롯 · (`?space=` 면) 공간 슬롯 — 이름·기본 종류·트랙·템플릿·Task 생성 때 폴더 만들기 |
 | `…/settings/members` | `members/page.tsx` | 멤버 목록·추가·역할 변경·제거 |
 | `…/settings/workflow` | `workflow/page.tsx` (335줄) | 상태 추가·삭제, 상태 전이 매트릭스 |
 | `…/settings/git` | `git/page.tsx` (329줄) | Git 저장소 연동·Webhook 정보·최근 활동 |
 | `…/settings/automation` | `automation/page.tsx` | 자동화 규칙 목록·생성·편집 |
-| `…/settings/space` | `space/page.tsx` | **작업 공간 설정 › 공간 정보**: 이름·설명(공간 관리자도) · 작업 공간 프리셋(최신 이름, 원본 삭제 시 "원본 프리셋 삭제됨" — `hasPresetUpdate` 면 "원본 프리셋(이름) 업데이트 있음" 배지 + [변경사항 반영] 버튼 — `canManage` 만, 결과 토스트: 추가된 상태·필드 수 (V680) · 공간 관리자 임명(프로젝트 ADMIN, 멤버 select) · 공간 삭제(프로젝트 ADMIN, 기본 공간 불가, Task 남으면 409 사유 토스트) |
+| `…/settings/space` | `space/page.tsx` | **작업 공간 설정 › 공간 정보**: 이름·설명(공간 관리자도) · 작업 공간 프리셋(최신 이름, 원본 삭제 시 "원본 프리셋 삭제됨" — `hasPresetUpdate` 면 "원본 프리셋(이름) 업데이트 있음" 배지 + [변경사항 반영] 버튼 — `canManage` 만, 결과 토스트: 추가된 상태·필드 수 (V680), 프리셋이 있으면 "원본 프리셋 보기" → `/settings?group=cira` · 공간 관리자 임명(프로젝트 ADMIN, 멤버 select) · 공간 삭제(프로젝트 ADMIN, 기본 공간 불가, Task 남으면 409 사유 토스트) |
 | `…/settings/boards` | `boards/page.tsx` | **작업 공간 설정 › 보드·뷰**: 이 공간 보드 목록(이름·유형)·"+ 보드 추가" → `CreateBoardModal`(spaceId)·삭제(확인 창). 컬럼은 보드 화면 |
 
-- 진입: 셸 사이드바의 펼침 묶음(설계 7.2). **프로젝트 설정**(프로젝트 ADMIN) → 기본 정보·멤버·Git 연동·자동화, 팀 아래 **공간 설정**(`space.canManage` = 프로젝트 ADMIN 또는 그 공간 관리자) → 공간 정보·워크플로·필드·보드·뷰·산출물 규칙(링크에 `?space=`). 설정 화면에서도 사이드바는 같은 트리(메뉴를 갈아끼우지 않음) — 다른 팀 설정·팀 보드·Task 로 바로 이동. URL 직접 진입은 막지 않고 권한은 백엔드가 검사합니다. 지금 공간 = URL `?space=`(없으면 기본 공간).
+- 진입: 셸 사이드바의 펼침 묶음(설계 7.2). **프로젝트 설정**(모든 멤버에게 보임, 편집은 프로젝트 ADMIN) → 기본 정보·멤버·Git 연동·자동화, 팀 아래 **공간 설정**(`space.canManage` = 프로젝트 ADMIN 또는 그 공간 관리자) → 공간 정보·워크플로·필드·보드·뷰·산출물 규칙(링크에 `?space=`). 설정 화면에서도 사이드바는 같은 트리(메뉴를 갈아끼우지 않음) — 다른 팀 설정·팀 보드·Task 로 바로 이동. URL 직접 진입은 막지 않고 권한은 백엔드가 검사합니다. 지금 공간 = URL `?space=`(없으면 기본 공간).
 
 ## 화면 구성
 ```
 settings/layout.tsx
-├── PageHeader (프로젝트 / {이름} · "설정")
+├── PageHeader (프로젝트 / {이름}(→ 종합 현황) · 제목 = 범위: "프로젝트 설정" 또는 "{팀} · 공간 설정")
+├── 권한 없으면 "읽기 전용입니다…" 안내 + 본문을 <fieldset disabled> 로 감쌈 (프로젝트 설정 = ADMIN 아님, 공간 설정 = canManage 아님. 불러오는 동안은 잠그지 않음, layout.test.tsx)
 ├── (설정 메뉴는 CIRA 셸 사이드바의 펼침 묶음: [프로젝트 설정] 기본 정보 / 멤버 / Git 연동 / 자동화 · 팀 › [공간 설정] 공간 정보 / 워크플로 / 필드 / 보드 · 뷰 / 산출물 규칙)
 └── {children}
     ├── (기본)     폼: 이름·설명 + [저장]  (react-hook-form)
@@ -74,4 +75,5 @@ settings/layout.tsx
 ## 주의·예외
 - automation과 git 페이지는 `lib/api`를 직접 import합니다(타입·상수 목적 포함).
 - 삭제 확인은 `ui/ConfirmDialog` 의 `useConfirm`(git, workflow, MemberTable, AutomationRuleCard).
+- 행 단위 동작(상태·보드·자동화 규칙의 삭제·수정·이력)은 `Button variant="ghost" size="sm"`, 삭제는 hover 때만 빨강(`hover:bg-red-50 hover:text-red-600`). 도움말 작은 글씨는 `text-slate-500`(AA 대비).
 - git과 workflow 페이지는 300줄이 넘고 내부 컴포넌트를 여러 개 가지고 있습니다. 분리 대상입니다.
