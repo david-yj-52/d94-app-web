@@ -8,6 +8,7 @@ import {Input, Select, Textarea} from "@/components/ui/Input";
 import {useProjectMembers} from "@/hooks/useProjectSettings";
 import {useCurrentSpace, useDeleteSpace, useSyncPreset, useUpdateSpace} from "@/hooks/useSpaces";
 import {isAxiosError} from "axios";
+import Link from "next/link";
 import {useSession} from "next-auth/react";
 import {useRouter} from "next/navigation";
 import {use, useEffect, useState} from "react";
@@ -89,6 +90,7 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
                     <p className="mb-1.5 text-sm font-medium text-slate-700">작업 공간 프리셋</p>
                     <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
                         <span>{space.presetName ?? "빈 공간 (프리셋 없음)"}</span>
+                        {space.presetTypeId && <Link href="/settings?group=cira" className="text-xs text-d94-brand hover:underline">원본 프리셋 보기</Link>}
                         {space.hasPresetUpdate && (
                             <>
                                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
@@ -102,7 +104,7 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
                             </>
                         )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500">
                         만들 때 복사한 뒤로는 공간이 따로 운영합니다. 반영하면 원본에 새로 생긴 상태·필드만 추가되고, 이 공간에서 바꾼 것은 그대로 둡니다.
                     </p>
                 </div>
@@ -113,7 +115,7 @@ export default function SpaceInfoPage({params}: { params: Promise<{ projectId: s
                             {members.map((m) => <option key={m.userId} value={m.userId}>{m.userNm} ({m.email})</option>)}
                         </Select>
                     </FormField>
-                    {!isAdmin && <p className="mt-1 text-xs text-slate-400">공간 관리자 임명·공간 삭제는 프로젝트 관리자만 할 수 있습니다.</p>}
+                    {!isAdmin && <p className="mt-1 text-xs text-slate-500">공간 관리자 임명·공간 삭제는 프로젝트 관리자만 할 수 있습니다.</p>}
                 </div>
                 {canEdit && (
                     <div className="pt-2">
