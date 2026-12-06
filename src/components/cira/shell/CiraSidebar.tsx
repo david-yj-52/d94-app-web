@@ -29,23 +29,7 @@ import {useSession} from "next-auth/react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {Suspense, useState} from "react";
-import {getNavContext, onTeamRoute, teamActive, teamLinks} from "./navContext";
-
-/** 프로젝트 설정 (프로젝트 ADMIN) */
-const PROJECT_SETTINGS = [
-    {suffix: "", label: "기본 정보"},
-    {suffix: "/members", label: "멤버"},
-    {suffix: "/git", label: "Git 연동"},
-    {suffix: "/automation", label: "자동화"},
-];
-/** 작업 공간 설정 (프로젝트 ADMIN 또는 그 공간 관리자, 설계 7.2) — ?space= 를 이어 붙인다 */
-const SPACE_SETTINGS = [
-    {suffix: "/space", label: "공간 정보"},
-    {suffix: "/workflow", label: "워크플로"},
-    {suffix: "/fields", label: "필드"},
-    {suffix: "/boards", label: "보드 · 뷰"},
-    {suffix: "/docs", label: "산출물 규칙"},
-];
+import {getNavContext, onProjectSettings, onTeamRoute, onTeamSettings, PROJECT_SETTINGS, SPACE_SETTINGS, TEAM_LINKS, teamActive} from "./navContext";
 
 function NavItem({href, label, icon: Icon, active, collapsed, indent}: {
     href: string;
@@ -79,6 +63,35 @@ function SubLabel({label, collapsed}: { label: string; collapsed: boolean }) {
     return <p className="mt-2 truncate pl-7 pr-2 text-[11px] font-semibold text-cira-muted">{label}</p>;
 }
 
+/** 접고 펴는 묶음 머리(팀·프로젝트 설정·공간 설정). 펼친 내용은 부모가 바로 아래에 그린다 */
+function NavGroup({label, icon: Icon, expanded, onToggle, className = "pl-7"}: {
+    label: string;
+    icon?: LucideIcon;
+    expanded: boolean;
+    onToggle: () => void;
+    className?: string;
+}) {
+    return (
+        <Button variant="unstyled" type="button" onClick={onToggle} aria-expanded={expanded}
+                className={`flex min-h-9 w-full items-center gap-1.5 rounded-md pr-2 text-left text-sm text-gray-700 hover:bg-gray-100 ${className}`}>
+            {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0"/> : <ChevronRight className="h-3.5 w-3.5 shrink-0"/>}
+            {Icon && <Icon className="h-4 w-4 shrink-0"/>}
+            <span className="truncate">{label}</span>
+        </Button>
+    );
+}
+
+/** 하위 메뉴 링크 (들여쓰기 pl-12 · pl-16) */
+function SubLink({href, label, active, className = "pl-12"}: { href: string; label: string; active: boolean; className?: string }) {
+    return (
+        <Link href={href}
+              className={`flex min-h-9 items-center rounded-md pr-2 text-sm no-underline transition-colors ${className} ${
+                  active ? "bg-cira-brand-soft font-semibold text-cira-brand" : "text-gray-700 hover:bg-gray-100"}`}>
+            <span className="truncate">{label}</span>
+        </Link>
+    );
+}
+
 /** useSearchParams(현재 작업 공간 ?space=) 를 쓰므로 정적 경로 빌드를 위해 Suspense 로 감싼다 */
 /** onNavigate: 링크를 누르면 호출 — 모바일 서랍 닫기(쿼리만 바뀌는 팀 이동은 pathname 이 그대로라서) */
 export default function CiraSidebar(props: { collapsed?: boolean; onNavigate?: () => void }) {
@@ -91,7 +104,7 @@ export default function CiraSidebar(props: { collapsed?: boolean; onNavigate?: (
 
 function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; onNavigate?: () => void }) {
     const pathname = usePathname();
-    const {projectId, inSettings} = getNavContext(pathname);
+    const {projectId} = getNavContext(pathname);
     // 프로젝트 안은 전용 워크스페이스: 다른 프로젝트는 그리지 않고 허브(/cira/projects)를 거쳐 이동
     const {data: project} = useProject(projectId ?? "");
     const projects = project ? [project] : [];
@@ -117,8 +130,9 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
         {href: `${base}/reports`, label: "리포트", icon: ChartLine, active: is(`${base}/reports`)},
         {href: `${base}/versions`, label: "릴리스", icon: Package, active: is(`${base}/versions`)},
         {href: `${base}/wiki`, label: "위키", icon: BookOpen, active: is(`${base}/wiki`)},
-        ...(isAdmin ? [{href: `${base}/settings`, label: "프로젝트 설정", icon: Settings, active: false}] : []),
     ];
+    // 설정도 같은 트리: 프로젝트 설정 · 팀 › 공간 설정은 펼침 묶음. 기본은 지금 그 설정 화면일 때만 펼침, 누르면 그 선택을 따름
+    const settingsExpanded = toggled["project-settings"] ?? onProjectSettings(pathname, base);
 
     return (
         <nav className="flex flex-col p-2" aria-label="CIRA 메뉴"
@@ -145,10 +159,22 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
                             </span>
                             {!collapsed && <span className="truncate">{p.name}</span>}
                         </Link>
-                        {open && !inSettings && projectMenu.map((m) => (
+                        {open && projectMenu.map((m) => (
                             <NavItem key={m.href} {...m} collapsed={collapsed} indent/>
                         ))}
-                        {open && !inSettings && (
+                        {open && isAdmin && (collapsed
+                            ? <NavItem href={`${base}/settings`} label="프로젝트 설정" icon={Settings} active={onProjectSettings(pathname, base)} collapsed/>
+                            : (
+                                <>
+                                    <NavGroup label="프로젝트 설정" icon={Settings} expanded={settingsExpanded}
+                                              onToggle={() => setToggled((t) => ({...t, "project-settings": !settingsExpanded}))}/>
+                                    {settingsExpanded && PROJECT_SETTINGS.map((s) => (
+                                        <SubLink key={s.suffix} href={base + s.suffix} label={s.label}
+                                                 active={s.suffix === "/settings" ? pathname === base + s.suffix : is(base + s.suffix)}/>
+                                    ))}
+                                </>
+                            ))}
+                        {open && (
                             <>
                                 <SubLabel label="작업 공간" collapsed={collapsed}/>
                                 {spaces.map((sp) => {
@@ -163,14 +189,12 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
                                         );
                                     }
                                     const expanded = toggled[sp.id] ?? onTeamRoute(pathname, base, sp.id, space?.id, isAll);
+                                    const settingsKey = `${sp.id}:settings`;
+                                    const spaceSettingsExpanded = toggled[settingsKey] ?? onTeamSettings(pathname, base, sp.id, space?.id);
                                     return (
                                         <div key={sp.id}>
-                                            <Button variant="unstyled" type="button" onClick={() => setToggled((t) => ({...t, [sp.id]: !expanded}))} aria-expanded={expanded}
-                                                    className="flex min-h-9 w-full items-center gap-1.5 rounded-md pl-7 pr-2 text-left text-sm text-gray-700 hover:bg-gray-100">
-                                                {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0"/> : <ChevronRight className="h-3.5 w-3.5 shrink-0"/>}
-                                                <span className="truncate">{sp.name}</span>
-                                            </Button>
-                                            {expanded && teamLinks(sp.canManage).map((l) => (
+                                            <NavGroup label={sp.name} expanded={expanded} onToggle={() => setToggled((t) => ({...t, [sp.id]: !expanded}))}/>
+                                            {expanded && TEAM_LINKS.map((l) => (
                                                 <Link key={l.suffix} href={withSpace(base + l.suffix, sp.id)}
                                                       className={`flex min-h-9 items-center gap-2.5 rounded-md pl-12 pr-2 text-sm no-underline transition-colors ${
                                                           teamActive(pathname, base, l.suffix, sp.id, space?.id, isAll)
@@ -179,35 +203,19 @@ function SidebarInner({collapsed = false, onNavigate}: { collapsed?: boolean; on
                                                     <span className="truncate">{l.label}</span>
                                                 </Link>
                                             ))}
+                                            {expanded && sp.canManage && (
+                                                <>
+                                                    <NavGroup label="공간 설정" icon={Settings} expanded={spaceSettingsExpanded} className="pl-12"
+                                                              onToggle={() => setToggled((t) => ({...t, [settingsKey]: !spaceSettingsExpanded}))}/>
+                                                    {spaceSettingsExpanded && SPACE_SETTINGS.map((l) => (
+                                                        <SubLink key={l.suffix} href={withSpace(base + l.suffix, sp.id)} label={l.label} className="pl-[4.5rem]"
+                                                                 active={teamActive(pathname, base, l.suffix, sp.id, space?.id, false)}/>
+                                                    ))}
+                                                </>
+                                            )}
                                         </div>
                                     );
                                 })}
-                                {isAdmin && !collapsed && (
-                                    <Button variant="unstyled" type="button" onClick={() => setAddingSpace(true)}
-                                            className="flex min-h-9 w-full items-center gap-1.5 rounded-md pl-7 pr-2 text-left text-sm text-cira-muted hover:bg-gray-100">
-                                        <Plus className="h-3.5 w-3.5 shrink-0"/> 작업 공간 추가
-                                    </Button>
-                                )}
-                            </>
-                        )}
-                        {open && inSettings && (
-                            <>
-                                {isAdmin && <SubLabel label="프로젝트" collapsed={collapsed}/>}
-                                {isAdmin && PROJECT_SETTINGS.map((s) => {
-                                    const path = `${base}/settings${s.suffix}`;
-                                    const active = s.suffix === "" ? pathname === path : is(path);
-                                    return <NavItem key={path} href={path} label={s.label} icon={Settings} active={active} collapsed={collapsed} indent/>;
-                                })}
-                                {space?.canManage && <SubLabel label={`작업 공간 · ${space.name}`} collapsed={collapsed}/>}
-                                {space?.canManage && SPACE_SETTINGS.map((s) => {
-                                    const path = `${base}/settings${s.suffix}`;
-                                    return <NavItem key={path} href={withSpace(path)} label={s.label} icon={Settings} active={is(path)} collapsed={collapsed} indent/>;
-                                })}
-                                {/* 다른 팀의 같은 설정 화면으로 (드롭다운을 없앤 대신) */}
-                                {!collapsed && spaces.length > 1 && <SubLabel label="다른 작업 공간" collapsed={collapsed}/>}
-                                {!collapsed && spaces.length > 1 && spaces.filter((sp) => sp.id !== space?.id).map((sp) => (
-                                    <NavItem key={sp.id} href={withSpace(pathname, sp.id)} label={sp.name} icon={ChevronRight} active={false} collapsed={collapsed} indent/>
-                                ))}
                                 {isAdmin && !collapsed && (
                                     <Button variant="unstyled" type="button" onClick={() => setAddingSpace(true)}
                                             className="flex min-h-9 w-full items-center gap-1.5 rounded-md pl-7 pr-2 text-left text-sm text-cira-muted hover:bg-gray-100">
