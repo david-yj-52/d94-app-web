@@ -1,22 +1,28 @@
 import {describe, expect, it} from "vitest";
-import {getNavContext, teamActive, teamLinks} from "./navContext";
+import {getNavContext, onProjectSettings, onTeamRoute, TEAM_LINKS, teamActive} from "./navContext";
 
 describe("cira/shell getNavContext", () => {
     it("프로젝트 밖", () => {
-        expect(getNavContext("/cira/projects")).toEqual({inSettings: false});
-        expect(getNavContext("/cira/search")).toEqual({inSettings: false});
+        expect(getNavContext("/cira/projects")).toEqual({});
+        expect(getNavContext("/cira/search")).toEqual({});
     });
 
-    it("프로젝트 안·설정 안", () => {
-        expect(getNavContext("/cira/projects/p1/boards/b1")).toEqual({projectId: "p1", inSettings: false});
-        expect(getNavContext("/cira/projects/p1/settings/workflow")).toEqual({projectId: "p1", inSettings: true});
-        expect(getNavContext("/cira/projects/p1/settings")).toEqual({projectId: "p1", inSettings: true});
+    it("프로젝트 안 (설정 화면도 같은 프로젝트 트리)", () => {
+        expect(getNavContext("/cira/projects/p1/boards/b1")).toEqual({projectId: "p1"});
+        expect(getNavContext("/cira/projects/p1/settings/workflow")).toEqual({projectId: "p1"});
     });
 
-    it("teamLinks", () => {
-        expect(teamLinks(false).map((l) => l.label)).toEqual(["보드", "Task"]);
-        expect(teamLinks(true).map((l) => l.label)).toEqual(["보드", "Task", "공간 설정"]);
-        expect(teamLinks(true).map((l) => l.suffix)).toEqual(["/boards", "/issues", "/settings/space"]);
+    it("TEAM_LINKS = 보드 · Task (공간 설정은 펼침 묶음)", () => {
+        expect(TEAM_LINKS.map((l) => l.suffix)).toEqual(["/boards", "/issues"]);
+    });
+
+    it("프로젝트 설정 vs 공간 설정 경로 구분", () => {
+        const b = "/cira/projects/p1";
+        expect(onProjectSettings(`${b}/settings`, b)).toBe(true);
+        expect(onProjectSettings(`${b}/settings/members`, b)).toBe(true);
+        expect(onProjectSettings(`${b}/settings/workflow`, b)).toBe(false); // 공간 설정
+        expect(onTeamRoute(`${b}/settings/workflow`, b, "hw", "hw", false)).toBe(true);
+        expect(onTeamRoute(`${b}/settings/workflow`, b, "def", "hw", false)).toBe(false);
     });
 
     it("teamActive — 기본 팀 Task 와 통합 Task 구분, 옛 /boards 링크는 기본 팀", () => {
