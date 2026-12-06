@@ -50,11 +50,23 @@ describe("CiraSidebar 팀 트리", () => {
         expect(links.indexOf("/cira/projects/p1/overview")).toBeLessThan(links.indexOf("/cira/projects/p1/features"));
     });
 
-    it("설정 화면 안에서도 다른 팀의 같은 설정 화면으로 갈 수 있다", () => {
+    it("설정 화면에서도 메뉴를 갈아끼우지 않는다: 프로젝트 메뉴·팀 트리 유지, 그 팀의 [공간 설정] 만 펼침", () => {
         nav.pathname = "/cira/projects/p1/settings/workflow";
+        nav.search = "space=hw";
         render(<CiraSidebar/>);
-        const hw = screen.getByRole("link", {name: "HW팀"});
-        expect(hw.getAttribute("href")).toBe(spaceHref("/cira/projects/p1/settings/workflow", "hw"));
+        expect(screen.getByRole("link", {name: "종합 현황"})).toBeInTheDocument();
+        expect(screen.getByRole("button", {name: "HW팀"}).getAttribute("aria-expanded")).toBe("true");
+        const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+        expect(links).toContain(spaceHref("/cira/projects/p1/issues", "hw")); // 팀 Task 로 바로 이동
+        expect(screen.getByRole("link", {name: "워크플로"}).getAttribute("href")).toBe(spaceHref("/cira/projects/p1/settings/workflow", "hw"));
+        expect(screen.getByRole("button", {name: "프로젝트 설정"}).getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("프로젝트 설정은 펼치면 하위 메뉴", async () => {
+        render(<CiraSidebar/>);
+        expect(screen.queryByRole("link", {name: "멤버"})).toBeNull();
+        await userEvent.click(screen.getByRole("button", {name: "프로젝트 설정"}));
+        expect(screen.getByRole("link", {name: "멤버"}).getAttribute("href")).toBe("/cira/projects/p1/settings/members");
     });
 
     it("팀 링크를 누르면 onNavigate (모바일 서랍 닫기 — 쿼리만 바뀌어도)", async () => {

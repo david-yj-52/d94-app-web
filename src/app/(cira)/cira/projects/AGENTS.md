@@ -29,7 +29,7 @@ projects/page.tsx
 - `/cira/projects/:id`(index) 페이지는 없습니다. ProjectCard를 클릭하면 `/issues`로 이동합니다.
 - **새 하위 탭을 추가할 때:**
   1. `[projectId]/{탭}/` 폴더를 만듭니다.
-  2. `CiraSidebar`의 `projectMenu`(프로젝트 통합) 또는 `navContext.ts` 의 `teamLinks`(팀별, `?space=`) 에 메뉴를 추가합니다.
+  2. `CiraSidebar`의 `projectMenu`(프로젝트 통합) 또는 `navContext.ts` 의 `TEAM_LINKS`(팀별, `?space=`)·`PROJECT_SETTINGS`·`SPACE_SETTINGS`(설정) 에 메뉴를 추가합니다.
   3. 필요하면 `layout.tsx`에서 공통 헤더를 렌더링합니다.
   4. L3 문서를 작성합니다.
 
