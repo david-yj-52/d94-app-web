@@ -9,7 +9,8 @@
 app/layout.tsx           <html>·<body>(bg-d94-bg) + Providers(Query+Session) + viewport(device-width, viewportFit cover)
 ├── page.tsx             "/" (로그인 시 /home, 아니면 /login 으로 redirect) ⚠️ (main)/page.tsx 와 경로 중복
 ├── (auth)/              비로그인 전용. layout: 가운데 정렬 + TshLogo + "CIRA"
-│   ├── login/                 → LoginForm
+│   ├── login/                 → LoginForm (+ 소셜 버튼)
+│   ├── login/link-oauth/      → LinkOAuthForm (소셜 계정을 같은 이메일 기존 계정에 비밀번호로 연결)
 │   ├── register/              → RegisterForm (이메일 회원가입 → 자동 로그인)
 │   └── cira/register/         → /register 로 redirect (예전 경로)
 ├── (main)/              허브·실험 모듈. layout: 로그인 시 ApHeader + NotificationMount + <main py-6>
@@ -18,6 +19,7 @@ app/layout.tsx           <html>·<body>(bg-d94-bg) + Providers(Query+Session) + 
 │   ├── docs/                                       Docs 개인 vault
 │   ├── life-metric/                                Life Metric (삶의 수치화)
 │   ├── infra/                                      인프라 통합 리소스·사용량
+│   ├── oauth/authorize/                            외부 AI(Claude Web 등) OAuth 동의 → OAuthConsent
 │   ├── smartfarm-poc/                              SmartFarm PoC (3d/ 뷰어, layout 서브 탭)
 │   └── mpms/ solace/ todo/ interface-test/ study/  실험 모듈
 ├── (cira)/cira/         CIRA 전용 영역 (URL /cira/**). layout: CIRA 셸 (세션은 루트 Providers 공유)
@@ -29,7 +31,7 @@ app/layout.tsx           <html>·<body>(bg-d94-bg) + Providers(Query+Session) + 
 ```
 
 - **접근 제어**는 `src/middleware.ts`가 담당합니다.
-  - 보호 경로(비로그인 시 `/login?callbackUrl=…`으로, 판정은 쿠키를 읽기만 하는 `readSessionToken`): `/cira/**`(단 `/cira/register` 제외), `/interface-test`, `/study/**`, `/ayaan/**`, `/settings`, `/docs/**`, `/life-metric/**`, `/infra/**`, `/smartfarm-poc/**`. 판정은 `src/lib/routeAccess.ts`
+  - 보호 경로(비로그인 시 `/login?callbackUrl=…`으로, 판정은 쿠키를 읽기만 하는 `readSessionToken`): `/cira/**`(단 `/cira/register` 제외), `/interface-test`, `/study/**`, `/ayaan/**`, `/settings`, `/docs/**`, `/life-metric/**`, `/infra/**`, `/smartfarm-poc/**`, `/oauth/**`. 판정은 `src/lib/routeAccess.ts`
   - 예전 CIRA 경로(`/projects/**` 등)는 `next.config.mjs` redirect 로 `/cira/...` 에 갑니다 → [architecture](../../docs/architecture.md)
   - `/home`, `/todo`는 페이지에서 직접 `auth()`를 확인해 redirect합니다. `/mpms`, `/solace`는 **보호되지 않습니다**.
 
@@ -72,9 +74,11 @@ app/layout.tsx           <html>·<body>(bg-d94-bg) + Providers(Query+Session) + 
 | Ayaan 셋업 | `/ayaan/setup` | 🧪 | 6단계 체크리스트·자동 점검·테스트 알림 | [ayaan](./(main)/ayaan/AGENTS.md) |
 
 **L3 문서 없이 여기서만 설명하는 화면**
-- `/login`, `/register`: 폼 컴포넌트 하나만 렌더링합니다([카탈로그 §5](../components/AGENTS.md)). `/login?reason=expired` 면 "로그인 정보가 만료되었거나 유효하지 않습니다" 안내를 띄웁니다(만료된 세션 쿠키로 보호 경로에 들어오면 미들웨어가 붙임). `?callbackUrl=` 이 있으면 로그인 뒤 그 내부 경로로 돌아갑니다(`safeCallbackUrl`, 이미 로그인 상태여도 그 경로로 redirect). API 401 은 페이지를 떠나지 않고 재로그인 모달로 처리합니다 → [ADR 0007](../../docs/decisions/0007-cira-session-expiry-and-resume-plan.md)
+- `/login`, `/register`, `/login/link-oauth`: 폼 컴포넌트 하나만 렌더링합니다([카탈로그 §5](../components/AGENTS.md)). `/login?reason=expired` 면 "로그인 정보가 만료되었거나 유효하지 않습니다" 안내를 띄웁니다(만료된 세션 쿠키로 보호 경로에 들어오면 미들웨어가 붙임). `?callbackUrl=` 이 있으면 로그인 뒤 그 내부 경로로 돌아갑니다(`safeCallbackUrl`, 이미 로그인 상태여도 그 경로로 redirect). API 401 은 페이지를 떠나지 않고 재로그인 모달로 처리합니다 → [ADR 0007](../../docs/decisions/0007-cira-session-expiry-and-resume-plan.md)
 - 로그인·회원가입 자격 증명은 브라우저에서 암호화되어 `{enc}` 봉투로만 나갑니다(`/api/auth/callback/credentials`·`/api/proxy/v1/auth/register` 모두). [ADR 0004](../../docs/decisions/0004-credential-encryption.md)
-- `/cira/register`: `/register` 로 redirect 합니다. 소셜(Google) 가입은 미구현입니다.
+- `/cira/register`: `/register` 로 redirect 합니다.
+- `/login`·`/register` 소셜 버튼(Google·GitHub, `AUTH_GOOGLE_ID`·`AUTH_GITHUB_ID` 있을 때만). 실패하면 `/login?error={d94-query 코드}`. 같은 이메일 계정이 있으면 `/login/link-oauth?token=&email=` 에서 비밀번호(암호화 봉투)로 연결 후 로그인(`signIn("oauth-link")`).
+- `/oauth/authorize`: 외부 AI OAuth 동의(보호 경로 — 미로그인이면 로그인 후 복귀). `OAuthConsent` 가 앱 이름·스코프를 보여 주고 승인 → `redirect_uri?code=&state=`, 거부 → `error=access_denied`. redirect_uri 가 등록값과 다르면 이동하지 않습니다.
 - `/cira/notifications`: 알림 목록(페이지네이션)입니다.
   - 클릭하면 읽음 처리한 뒤 `/cira/search?q={issueKey}`로 이동합니다. "모두 읽음"도 있습니다.
   - ⚠️ 페이지 안에서 `useQuery`와 `lib/api/notifications`를 직접 사용합니다(규칙 예외).

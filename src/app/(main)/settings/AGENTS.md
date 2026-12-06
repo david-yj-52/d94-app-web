@@ -11,8 +11,8 @@
 ## 화면 구성
 | 파일 | 내용 |
 |---|---|
-| `page.tsx` | `SettingsNav`(왼쪽) + 그룹 머리 카드(아이콘·이름·설명) + 패널. `general` → `GeneralSettingsPanel readOnly={!useIsAdmin()}`, `ayaan` → `AyaanSettingsPanel`, `api-tokens` → `ApiTokenSettingsPanel isAdmin={useIsAdmin()}`, 그 밖 → `EmptyGroupPanel`. `useSearchParams` 때문에 `Suspense` 로 감쌈 |
-| `groups.ts` | `SETTING_GROUPS`: general · cira · mpms · todo(Tasks) · solace · interface-test · study · ayaan · api-tokens, `DEFAULT_GROUP = "general"` |
+| `page.tsx` | `SettingsNav`(왼쪽) + 그룹 머리 카드(아이콘·이름·설명) + 패널. `general` → `GeneralSettingsPanel readOnly={!useIsAdmin()}`, `ayaan` → `AyaanSettingsPanel`, `api-tokens` → `ApiTokenSettingsPanel isAdmin={useIsAdmin()}`, `account` → `AccountLinkPanel result={?result} onConnect={startSocialLink}`(`accountActions.ts` 서버 액션), 그 밖 → `EmptyGroupPanel`. `useSearchParams` 때문에 `Suspense` 로 감쌈 |
+| `groups.ts` | `SETTING_GROUPS`: general · cira · mpms · todo(Tasks) · solace · interface-test · study · ayaan · api-tokens · account, `DEFAULT_GROUP = "general"` |
 
 ## 데이터
 - `useSettings()` `["settings"]`, `useUpdateSettings()`(성공 시 `setQueryData`), `useIsAdmin()` ← `useMe()` `["users", "me"]` (`hooks/useSettings.ts`)

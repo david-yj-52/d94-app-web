@@ -16,6 +16,7 @@ import {mockTypeOf, registerFieldsMock} from "./fields";
 import {registerDocsMock} from "./docs";
 import {registerLifeMetricMock} from "./lifeMetric";
 import {registerInfraMock} from "./infra";
+import {registerOAuthMock} from "./oauth";
 
 type Params = Record<string, string>;
 type Body = Record<string, unknown>;
@@ -215,6 +216,7 @@ registerFieldsMock(on, (projectId) => mockPreset[projectId]);
 registerDocsMock(on);
 registerLifeMetricMock(on);
 registerInfraMock(on);
+registerOAuthMock(on);
 
 // ── 기준정보 설정 ──────────────────────────────────────────────────────
 const settings: Record<string, string> = {};

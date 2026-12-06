@@ -14,6 +14,7 @@ describe("lib/routeAccess classifyPath", () => {
         expect(classifyPath("/study/doc1")).toBe("protected");
         expect(classifyPath("/ayaan/settings")).toBe("protected");
         expect(classifyPath("/docs/n1")).toBe("protected");
+        expect(classifyPath("/oauth/authorize")).toBe("protected"); // 외부 AI 동의 화면 — 로그인 후 돌아온다
     });
 
     it("예전 가입 경로와 접두사만 같은 경로는 열어 둔다", () => {

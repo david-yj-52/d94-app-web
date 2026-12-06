@@ -4,6 +4,9 @@ import {useLogin, useRegister} from "@/hooks/useAuth";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {isAxiosError} from "axios";
 import Link from "next/link";
+
+import type {SocialProviderId} from "@/lib/auth/socialProviders";
+import SocialLoginButtons from "./SocialLoginButtons";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
 import {useForm} from "react-hook-form";
@@ -45,7 +48,7 @@ const schema = z
 
 type FormData = z.infer<typeof schema>;
 
-export default function RegisterForm() {
+export default function RegisterForm({socialProviders = []}: { socialProviders?: SocialProviderId[] }) {
     const router = useRouter();
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -219,6 +222,8 @@ export default function RegisterForm() {
                     )}
                 </Button>
             </form>
+
+            <SocialLoginButtons providers={socialProviders} callbackUrl="/home"/>
 
             <p className="mt-6 text-center text-sm text-slate-500">
                 이미 계정이 있으신가요?{" "}

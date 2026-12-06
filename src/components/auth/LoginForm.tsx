@@ -8,11 +8,21 @@ import {useForm} from "react-hook-form";
 import {z} from "zod";
 
 import {SESSION_EXPIRED_REASON} from "@/lib/routeAccess";
+import type {SocialProviderId} from "@/lib/auth/socialProviders";
 import Button from "@/components/ui/Button";
+import SocialLoginButtons from "./SocialLoginButtons";
 
 /** /login?reason=… 로 들어왔을 때 보여 줄 안내 */
 const LOGIN_NOTICES: Record<string, string> = {
     [SESSION_EXPIRED_REASON]: "로그인 정보가 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.",
+};
+
+/** /login?error=… (소셜 로그인 실패 시 d94-query 오류 코드) */
+const SOCIAL_ERRORS: Record<string, string> = {
+    EMAIL_NOT_VERIFIED: "소셜 계정의 이메일이 확인되지 않았습니다. 제공자에서 이메일을 확인한 뒤 다시 시도하세요.",
+    EMAIL_REQUIRED: "소셜 계정에서 이메일을 받을 수 없습니다. 이메일 공개 설정을 확인하세요.",
+    OAUTH_LINK_VIA_SETTINGS: "이미 다른 소셜 계정으로 가입된 이메일입니다. 그 계정으로 로그인한 뒤 설정 > 계정 연동에서 연결하세요.",
+    USER_DISABLED: "사용할 수 없는 계정입니다.",
 };
 
 const schema = z.object({
@@ -29,10 +39,15 @@ interface LoginFormProps {
     callbackUrl?: string;
     /** 있으면 이동하지 않고 이것만 부른다 — 화면을 떠나지 않는 재로그인(ReauthModal) */
     onSuccess?: () => void;
+    /** /login?error=… 소셜 로그인 실패 코드 */
+    error?: string;
+    /** 켜진 소셜 제공자 (서버가 환경 변수로 판단). 없으면 버튼 없음 */
+    socialProviders?: SocialProviderId[];
 }
 
-export default function LoginForm({reason, callbackUrl = "/home", onSuccess}: LoginFormProps) {
-    const notice = reason ? LOGIN_NOTICES[reason] : undefined;
+export default function LoginForm({reason, callbackUrl = "/home", onSuccess, error, socialProviders = []}: LoginFormProps) {
+    const notice = (reason ? LOGIN_NOTICES[reason] : undefined)
+        ?? (error ? SOCIAL_ERRORS[error] ?? "소셜 로그인에 실패했습니다. 잠시 후 다시 시도해주세요." : undefined);
     const [showPassword, setShowPassword] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
 
@@ -157,6 +172,8 @@ export default function LoginForm({reason, callbackUrl = "/home", onSuccess}: Lo
                     )}
                 </Button>
             </form>
+
+            <SocialLoginButtons providers={socialProviders} callbackUrl={callbackUrl}/>
 
             <p className="mt-6 text-center text-sm text-slate-500">
                 계정이 없으신가요?{" "}
